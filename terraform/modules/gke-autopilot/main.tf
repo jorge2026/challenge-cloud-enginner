@@ -1,0 +1,52 @@
+resource "google_container_cluster" "this" {
+  name     = var.cluster_name
+  project  = var.project_id
+  location = var.region
+
+  enable_autopilot = true
+  deletion_protection = false
+
+  network    = var.network_self_link
+  subnetwork = var.subnetwork_self_link
+
+  networking_mode = "VPC_NATIVE"
+
+  ip_allocation_policy {
+    cluster_secondary_range_name  = var.pods_secondary_range_name
+    services_secondary_range_name = var.services_secondary_range_name
+  }
+
+  private_cluster_config {
+    enable_private_nodes    = true
+    enable_private_endpoint = false
+    master_ipv4_cidr_block  = var.master_ipv4_cidr
+  }
+
+  workload_identity_config {
+    workload_pool = "${var.project_id}.svc.id.goog"
+  }
+
+  gateway_api_config {
+    channel = "CHANNEL_STANDARD"
+  }
+
+  release_channel {
+    channel = "REGULAR"
+  }
+
+  logging_config {
+    enable_components = ["SYSTEM_COMPONENTS", "WORKLOADS"]
+  }
+
+  monitoring_config {
+    managed_prometheus {
+      enabled = true
+    }
+  }
+
+  resource_labels = {
+    application = "kambista-challenge"
+    managed_by  = "terraform"
+    environment = "challenge"
+  }
+}
