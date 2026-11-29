@@ -53,6 +53,7 @@ resource "google_compute_router_nat" "this" {
 # Reserve a regional internal address for the Atlas PSC consumer endpoint.
 # The forwarding rule is created only after Atlas provides its service attachment URI.
 resource "google_compute_address" "atlas_psc" {
+  count        = var.psc_service_attachment == null ? 0 : 1
   name         = var.psc_endpoint_address_name
   project      = var.project_id
   region       = var.region
@@ -75,7 +76,7 @@ resource "google_compute_forwarding_rule" "atlas_psc" {
   region                = var.region
   network               = google_compute_network.this.id
   subnetwork            = google_compute_subnetwork.this.id
-  ip_address            = google_compute_address.atlas_psc.id
+  ip_address            = google_compute_address.atlas_psc[0].id
   target                = var.psc_service_attachment
   load_balancing_scheme = ""
   allow_psc_global_access = false
