@@ -79,5 +79,4 @@ resource "google_compute_forwarding_rule" "atlas_psc" {
   target                = var.psc_service_attachment
   load_balancing_scheme = ""
   allow_psc_global_access = false
-  depends_on            = [google_compute_router_nat.this]
 }
