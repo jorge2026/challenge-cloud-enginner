@@ -1,8 +1,8 @@
 const express = require('express');
-const mongoose = require('mongoose');
+const mongoose = require('mongoose');\nconst fs = require('node:fs');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/quotes';
+const MONGO_URI = process.env.MONGO_URI || (\n  process.env.MONGO_URI_FILE\n    ? fs.readFileSync(process.env.MONGO_URI_FILE, 'utf8').trim()\n    : 'mongodb://localhost:27017/quotes'\n);
 const SERVICE_NAME = process.env.SERVICE_NAME || 'quotes-api';
 
 const quoteSchema = new mongoose.Schema(
