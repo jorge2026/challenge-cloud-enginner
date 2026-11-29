@@ -47,3 +47,13 @@ output "github_workload_identity_provider" {
   description = "Workload Identity Provider resource name for GitHub Actions."
   value       = module.identity_security.github_workload_identity_provider
 }
+
+output "atlas_psc_endpoint_ip" {
+  description = "Reserved internal IP for the MongoDB Atlas PSC endpoint."
+  value       = module.networking.atlas_psc_endpoint_ip
+}
+
+output "atlas_psc_forwarding_rule_name" {
+  description = "PSC consumer forwarding rule name, null until the Atlas service attachment is configured."
+  value       = module.networking.atlas_psc_forwarding_rule_name
+}
