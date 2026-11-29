@@ -30,6 +30,10 @@ resource "google_container_cluster" "this" {
     channel = "CHANNEL_STANDARD"
   }
 
+  secret_manager_config {
+    enabled = true
+  }
+
   release_channel {
     channel = "REGULAR"
   }
