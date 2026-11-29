@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: quotes
 resources:
   - namespace.yaml
+  - quotes-api-serviceaccount.yaml
+  - quotes-api-secret-provider-class.yaml
   - quotes-api-deployment.yaml
   - quotes-api-service.yaml
   - quotes-api-hpa.yaml
