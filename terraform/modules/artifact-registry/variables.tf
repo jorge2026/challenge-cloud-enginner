@@ -13,3 +13,8 @@ variable "repository_id" {
   type        = string
   default     = "kambista-challenge"
 }
+
+variable "github_actions_service_account_email" {
+  description = "Federated service account allowed to publish images to this repository."
+  type        = string
+}
