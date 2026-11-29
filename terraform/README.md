@@ -6,7 +6,7 @@ Terraform root configuration for the dedicated challenge environment. This repos
 
 The root module composes four modules:
 
-- `networking`: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router and Cloud NAT.
+- `networking`: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router, Cloud NAT, and a reserved internal address for the MongoDB Atlas PSC consumer endpoint. The PSC forwarding rule remains disabled until Atlas supplies its GCP service attachment URI.
 - `gke-autopilot`: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on.
 - `artifact-registry`: regional private Docker repository for `quotes-api`, with writer access scoped to the CI service account.
 - `identity-security`: Secret Manager secret metadata and workload access, GitHub OIDC Workload Identity Federation, and a restricted GitHub deployer service account.
@@ -60,10 +60,11 @@ The GitHub deployer service account receives `roles/container.developer` at proj
 
 - GKE Autopilot is regional in `us-central1`.
 - Worker nodes use private IP addresses; the Kubernetes control-plane endpoint remains reachable through its public endpoint. Restrict administrative access through IAM and authorized access procedures before deployment.
-- Cloud NAT provides outbound connectivity for private workloads. It is a billable resource.
+- Cloud NAT provides outbound connectivity for private workloads. It is a billable resource and is independent of PSC; private Atlas traffic uses the PSC endpoint, not NAT.
 - Gateway API is enabled on the cluster. The Kubernetes GatewayClass `gke-l7-global-external-managed` provisions the Google Cloud external Application Load Balancer; do not create a second independent load balancer in front of it.
 - Cloud Armor is a challenge bonus and should be attached to the GKE Gateway backend through the supported GKE policy resource if implemented.
-- MongoDB Atlas PSC is a separate integration and is not provisioned by the current Terraform modules.
+- MongoDB Atlas itself is not provisioned by Terraform. For the selected GCP `us-central1` Atlas deployment, first create/identify the Atlas cluster and configure its GCP private endpoint in Atlas. Atlas supplies the service attachment URI; pass that URI through `psc_service_attachment` only after confirming it belongs to the intended Atlas project, GCP region and endpoint. Terraform then creates the regional consumer forwarding rule in the challenge VPC using the reserved internal endpoint IP. The PSC endpoint and Atlas cluster must be in compatible regions. Do not use the AWS `us-east-1` service attachment for this GCP PSC design.
+- The reserved PSC endpoint address is created in the challenge subnet. The forwarding rule is conditional: with `psc_service_attachment = null`, Terraform reserves the internal address but does not create a PSC connection. DNS/private hostname configuration and Atlas connection-string validation remain separate follow-up tasks.
 
 ## Prerequisites
 
