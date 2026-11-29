@@ -51,11 +51,12 @@ spec:
               value: quotes-api
             - name: NODE_ENV
               value: production
-            - name: MONGO_URI
-              valueFrom:
-                secretKeyRef:
-                  name: quotes-api-secrets
-                  key: MONGO_URI
+            - name: MONGO_URI_FILE
+              value: /var/run/secrets/mongodb/MONGO_URI
+          volumeMounts:
+            - name: mongodb-secret
+              mountPath: /var/run/secrets/mongodb
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: http
