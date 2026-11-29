@@ -47,3 +47,21 @@ variable "master_ipv4_cidr" {
   description = "Dedicated /28 GKE control-plane range; must be approved after overlap checks."
   type        = string
 }
+
+variable "github_repository" {
+  description = "GitHub repository allowed to authenticate through OIDC."
+  type        = string
+  default     = "jorge2026/challenge-cloud-enginner"
+}
+
+variable "github_repository_owner_id" {
+  description = "Immutable GitHub account ID for the repository owner."
+  type        = string
+  default     = "106209826"
+}
+
+variable "github_branch" {
+  description = "Branch trusted for GitHub Actions federation."
+  type        = string
+  default     = "feature/kambista-platform"
+}
