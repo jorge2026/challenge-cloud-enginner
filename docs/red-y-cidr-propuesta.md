@@ -13,7 +13,7 @@ Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar re
 | Elemento | CIDR propuesto | Estado |
 |---|---|---|
 | VPC subnet primaria | `10.40.0.0/20` | Provisional |
-| GKE Pods secondary range | `10.48.0.0/14` | Provisional |
+| GKE Pods secondary range | `10.48.0.0/18` | Provisional |
 | GKE Services secondary range | `10.44.0.0/20` | Provisional |
 | PSC endpoint | IP interna reservada dentro de la subred primaria | Por definir |
 
