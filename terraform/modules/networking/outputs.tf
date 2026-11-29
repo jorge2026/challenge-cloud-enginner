@@ -40,7 +40,7 @@ output "services_secondary_range_name" {
 
 output "atlas_psc_endpoint_ip" {
   description = "Reserved internal IP for the MongoDB Atlas PSC endpoint."
-  value       = google_compute_address.atlas_psc.address
+  value       = try(google_compute_address.atlas_psc[0].address, null)
 }
 
 output "atlas_psc_forwarding_rule_name" {
