@@ -28,7 +28,7 @@ resource "google_compute_subnetwork" "this" {
   log_config {
     aggregation_interval = "INTERVAL_5_SEC"
     flow_sampling        = 0.0
-    metadata             = "DISABLED"
+    metadata             = "EXCLUDE_ALL_METADATA"
   }
 
   description = "Regional subnet dedicated to the Kambista challenge workloads."
