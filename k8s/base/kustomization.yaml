@@ -9,6 +9,7 @@ resources:
   - nginx-configmap.yaml
   - nginx-deployment.yaml
   - nginx-service.yaml
+  - gateway.yaml
 
 images:
   - name: quotes-api
