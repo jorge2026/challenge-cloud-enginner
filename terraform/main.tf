@@ -7,7 +7,8 @@ module "networking" {
   subnetwork_name    = var.subnetwork_name
   primary_ipv4_cidr  = var.primary_ipv4_cidr
   pods_ipv4_cidr     = var.pods_ipv4_cidr
-  services_ipv4_cidr = var.services_ipv4_cidr
+  services_ipv4_cidr    = var.services_ipv4_cidr
+  psc_service_attachment = var.psc_service_attachment
 }
 
 module "gke_autopilot" {
