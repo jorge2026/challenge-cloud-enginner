@@ -37,3 +37,13 @@ output "services_secondary_range_name" {
   description = "Name of the Kubernetes Services secondary range."
   value       = var.services_secondary_range_name
 }
+
+output "atlas_psc_endpoint_ip" {
+  description = "Reserved internal IP for the MongoDB Atlas PSC endpoint."
+  value       = google_compute_address.atlas_psc.address
+}
+
+output "atlas_psc_forwarding_rule_name" {
+  description = "PSC consumer forwarding rule name, null until Atlas service attachment is supplied."
+  value       = try(google_compute_forwarding_rule.atlas_psc[0].name, null)
+}
