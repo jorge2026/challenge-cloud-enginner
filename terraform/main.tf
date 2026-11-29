@@ -41,7 +41,7 @@ module "identity_security" {
   kubernetes_namespace       = "quotes"
   kubernetes_service_account = "quotes-api"
 
-  github_repository           = var.github_repository
-  github_repository_owner_id  = var.github_repository_owner_id
-  github_branch               = var.github_branch
+  github_repository          = var.github_repository
+  github_repository_owner_id = var.github_repository_owner_id
+  github_branch              = var.github_branch
 }
