@@ -33,3 +33,19 @@ resource "google_compute_subnetwork" "this" {
 
   description = "Regional subnet dedicated to the Kambista challenge workloads."
 }
+
+resource "google_compute_router" "this" {
+  name    = "${var.network_name}-router"
+  project = var.project_id
+  region  = var.region
+  network = google_compute_network.this.id
+}
+
+resource "google_compute_router_nat" "this" {
+  name                               = "${var.network_name}-nat"
+  project                            = var.project_id
+  region                             = var.region
+  router                             = google_compute_router.this.name
+  nat_ip_allocate_option              = "AUTO_ONLY"
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+}
