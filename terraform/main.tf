@@ -31,3 +31,16 @@ module "artifact_registry" {
   project_id = var.project_id
   region     = var.region
 }
+
+module "identity_security" {
+  source = "./modules/identity-security"
+
+  project_id = var.project_id
+
+  kubernetes_namespace       = "quotes"
+  kubernetes_service_account = "quotes-api"
+
+  github_repository           = var.github_repository
+  github_repository_owner_id  = var.github_repository_owner_id
+  github_branch               = var.github_branch
+}
