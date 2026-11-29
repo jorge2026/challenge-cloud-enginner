@@ -11,3 +11,8 @@ subnetwork_name = "kambista-challenge-subnet"
 primary_ipv4_cidr  = "10.40.0.0/20"
 pods_ipv4_cidr     = "10.48.0.0/18"
 services_ipv4_cidr = "10.44.0.0/20"
+
+cluster_name = "kambista-gke-autopilot"
+
+# Provisional GKE control-plane /28 — do not use until overlap checks are complete.
+master_ipv4_cidr = "172.16.0.0/28"
