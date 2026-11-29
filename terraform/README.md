@@ -4,11 +4,12 @@ Terraform root configuration for the dedicated challenge environment. This repos
 
 ## Current scope
 
-The root module composes three modules:
+The root module composes four modules:
 
-- `networking`: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router and Cloud NAT for private workload egress.
-- `gke-autopilot`: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and Regular release channel.
-- `artifact-registry`: regional private Docker repository for `quotes-api`.
+- `networking`: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router and Cloud NAT.
+- `gke-autopilot`: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on.
+- `artifact-registry`: regional private Docker repository for `quotes-api`, with writer access scoped to the CI service account.
+- `identity-security`: Secret Manager secret metadata and workload access, GitHub OIDC Workload Identity Federation, and a restricted GitHub deployer service account.
 
 ## Repository layout
 
@@ -23,7 +24,8 @@ terraform/
 └── modules/
     ├── networking/
     ├── gke-autopilot/
-    └── artifact-registry/
+    ├── artifact-registry/
+    └── identity-security/
 ```
 
 ## Required inputs and CIDR approval
@@ -34,6 +36,26 @@ Before creating `terraform.tfvars`, verify non-overlap with corporate networks, 
 
 Do not use the example ranges until approved. Never commit `terraform.tfvars`.
 
+## Secret Manager and GKE workload identity
+
+Terraform creates the Secret Manager secret container `quotes-api-mongo-uri`, but intentionally does not create a secret version or store the MongoDB URI in state.
+
+The GKE Secret Manager add-on is enabled. The Kubernetes ServiceAccount `quotes/quotes-api` uses Workload Identity Federation for GKE and receives `roles/secretmanager.secretAccessor` on this one secret only. The `SecretProviderClass` mounts the `latest` version as a read-only file at `/var/run/secrets/mongodb/MONGO_URI`. The Node.js API reads the URI from that file using `MONGO_URI_FILE`.
+
+After infrastructure is provisioned, an authorized operator must add the MongoDB URI as a Secret Manager version using a protected local file or secure secret-injection process. Do not put the URI in Terraform variables, GitHub repository files, shell command arguments, or Kubernetes manifests.
+
+The managed GKE Secret Manager add-on mounts secrets as files; it does not synchronize them to native Kubernetes Secret objects. This design avoids duplicating the database URI in Kubernetes Secret data.
+
+## GitHub Actions federation
+
+The `identity-security` module creates a Workload Identity Pool and OIDC provider that trust only:
+
+- Repository: `jorge2026/challenge-cloud-enginner`
+- Owner immutable ID: `106209826`
+- Branch: `feature/kambista-platform`
+
+The GitHub deployer service account receives `roles/container.developer` at project scope and `roles/artifactregistry.writer` only on the challenge Docker repository. No service-account key is created. A GitHub Actions workflow and its repository variables are a separate next step; the trust configuration alone does not execute CI/CD.
+
 ## Network and GKE design
 
 - GKE Autopilot is regional in `us-central1`.
@@ -43,12 +65,12 @@ Do not use the example ranges until approved. Never commit `terraform.tfvars`.
 - Cloud Armor is a challenge bonus and should be attached to the GKE Gateway backend through the supported GKE policy resource if implemented.
 - MongoDB Atlas PSC is a separate integration and is not provisioned by the current Terraform modules.
 
-## Prererequisites
+## Prerequisites
 
 - Terraform CLI compatible with `versions.tf`.
 - Google Cloud CLI authenticated with Application Default Credentials.
 - Permissions to create the declared resources.
-- Required Google APIs enabled, including Compute Engine, Kubernetes Engine, Artifact Registry, IAM, Network Services, Logging and Monitoring.
+- Required Google APIs enabled, including Compute Engine, Kubernetes Engine, Artifact Registry, IAM, IAM Credentials, Secret Manager, Logging and Monitoring.
 
 ## Local validation
 
@@ -62,6 +84,14 @@ terraform validate
 
 These commands validate local configuration and provider schemas; they do not create cloud resources.
 
+For Kubernetes manifests:
+
+```bash
+kubectl kustomize ../k8s/base
+```
+
+This renders manifests locally and does not contact a cluster.
+
 ## State management
 
 A remote GCS backend is not configured yet. Local state must remain outside version control. A dedicated state bucket and its cost/security implications require separate approval before adoption.
@@ -69,7 +99,7 @@ A remote GCS backend is not configured yet. Local state must remain outside vers
 ## Cost and safety controls
 
 - Target project defaults to `manlab02`; verify it before every operation.
-- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, public IP resources, Artifact Registry storage and logs can incur charges.
+- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, public IP resources, Artifact Registry storage, Secret Manager operations and logs can incur charges.
 - The USD 30 target is a design constraint, not a guaranteed cost estimate. A continuously running regional GKE + external Load Balancer + NAT may exceed it.
 - No pre-existing resources are imported, modified or deleted.
 - Never run `terraform apply` or `terraform destroy` without explicit approval.
