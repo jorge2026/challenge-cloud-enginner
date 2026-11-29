@@ -65,3 +65,10 @@ variable "github_branch" {
   type        = string
   default     = "feature/kambista-platform"
 }
+
+variable "psc_service_attachment" {
+  description = "MongoDB Atlas GCP service attachment URI. Leave null until Atlas provides it."
+  type        = string
+  default     = null
+  nullable    = true
+}
