@@ -28,8 +28,9 @@ module "gke_autopilot" {
 module "artifact_registry" {
   source = "./modules/artifact-registry"
 
-  project_id = var.project_id
-  region     = var.region
+  project_id                           = var.project_id
+  region                               = var.region
+  github_actions_service_account_email = module.identity_security.github_actions_service_account_email
 }
 
 module "identity_security" {
