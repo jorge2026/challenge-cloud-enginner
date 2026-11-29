@@ -23,7 +23,8 @@ spec:
         app.kubernetes.io/name: quotes-api
         app.kubernetes.io/part-of: kambista-challenge
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: quotes-api
+      automountServiceAccountToken: true
       terminationGracePeriodSeconds: 20
       securityContext:
         runAsNonRoot: true
@@ -53,6 +54,10 @@ spec:
               value: production
             - name: MONGO_URI_FILE
               value: /var/run/secrets/mongodb/MONGO_URI
+          volumeMounts:
+            - name: mongodb-secret
+              mountPath: /var/run/secrets/mongodb
+              readOnly: true
           volumeMounts:
             - name: mongodb-secret
               mountPath: /var/run/secrets/mongodb
