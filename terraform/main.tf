@@ -9,3 +9,25 @@ module "networking" {
   pods_ipv4_cidr     = var.pods_ipv4_cidr
   services_ipv4_cidr = var.services_ipv4_cidr
 }
+
+module "gke_autopilot" {
+  source = "./modules/gke-autopilot"
+
+  project_id                  = var.project_id
+  region                      = var.region
+  cluster_name                = var.cluster_name
+  network_self_link           = module.networking.network_self_link
+  subnetwork_self_link        = module.networking.subnetwork_self_link
+  pods_secondary_range_name   = module.networking.pods_secondary_range_name
+  services_secondary_range_name = module.networking.services_secondary_range_name
+  master_ipv4_cidr            = var.master_ipv4_cidr
+
+  depends_on = [module.networking]
+}
+
+module "artifact_registry" {
+  source = "./modules/artifact-registry"
+
+  project_id = var.project_id
+  region     = var.region
+}
