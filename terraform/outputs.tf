@@ -32,3 +32,18 @@ output "artifact_registry_url" {
   description = "Docker repository URL for challenge images."
   value       = module.artifact_registry.docker_repository_url
 }
+
+output "mongo_uri_secret_resource_name" {
+  description = "Secret Manager resource name for the MongoDB URI."
+  value       = module.identity_security.mongo_uri_secret_resource_name
+}
+
+output "github_actions_service_account_email" {
+  description = "Federated service account email for GitHub Actions."
+  value       = module.identity_security.github_actions_service_account_email
+}
+
+output "github_workload_identity_provider" {
+  description = "Workload Identity Provider resource name for GitHub Actions."
+  value       = module.identity_security.github_workload_identity_provider
+}
