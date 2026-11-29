@@ -49,3 +49,22 @@ variable "services_secondary_range_name" {
   type        = string
   default     = "gke-services"
 }
+
+variable "psc_endpoint_name" {
+  description = "Name of the regional Private Service Connect consumer endpoint."
+  type        = string
+  default     = "atlas-psc-endpoint"
+}
+
+variable "psc_endpoint_address_name" {
+  description = "Name of the reserved internal address for the Atlas PSC endpoint."
+  type        = string
+  default     = "atlas-psc-ip"
+}
+
+variable "psc_service_attachment" {
+  description = "MongoDB Atlas GCP service attachment URI. Leave null until Atlas provides it."
+  type        = string
+  default     = null
+  nullable    = true
+}
