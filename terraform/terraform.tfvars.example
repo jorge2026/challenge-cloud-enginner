@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars only after the CIDR ranges are approved.
+# Never commit terraform.tfvars.
+
+project_id = "manlab02"
+region     = "us-central1"
+
+network_name    = "kambista-challenge-vpc"
+subnetwork_name = "kambista-challenge-subnet"
+
+# Provisional examples only — do not use until overlap checks are complete.
+primary_ipv4_cidr  = "10.40.0.0/20"
+pods_ipv4_cidr     = "10.48.0.0/18"
+services_ipv4_cidr = "10.44.0.0/20"
