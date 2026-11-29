@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: quotes
+resources:
+  - namespace.yaml
+  - quotes-api-deployment.yaml
+  - quotes-api-service.yaml
+  - quotes-api-hpa.yaml
+  - nginx-configmap.yaml
+  - nginx-deployment.yaml
+  - nginx-service.yaml
+
+images:
+  - name: quotes-api
+    newName: us-central1-docker.pkg.dev/manlab02/kambista-challenge/quotes-api
+    newTag: REPLACE_WITH_COMMIT_SHA
