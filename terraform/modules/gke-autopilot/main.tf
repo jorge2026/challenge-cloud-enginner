@@ -3,7 +3,7 @@ resource "google_container_cluster" "this" {
   project  = var.project_id
   location = var.region
 
-  enable_autopilot = true
+  enable_autopilot    = true
   deletion_protection = false
 
   network    = var.network_self_link
