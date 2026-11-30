@@ -11,16 +11,16 @@ variable "region" {
 variable "cluster_name" {
   description = "Name of the GKE Autopilot cluster."
   type        = string
-  default     = "kambista-gke-autopilot"
+  default     = "gke002"
 }
 
 variable "network_self_link" {
-  description = "Self link of the dedicated challenge VPC."
+  description = "Self link of the dedicated VPC."
   type        = string
 }
 
 variable "subnetwork_self_link" {
-  description = "Self link of the dedicated challenge subnet."
+  description = "Self link of the dedicated subnet."
   type        = string
 }
 
