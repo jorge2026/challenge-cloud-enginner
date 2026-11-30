@@ -10,11 +10,25 @@ Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crea
 - [ ] Captura de `kubectl get pods,svc,ingress -A` mostrando los recursos en estado esperado.
 - [ ] Captura adicional de `kubectl get gateway,httproute -n quotes`, porque la solución usa Gateway API en lugar de Ingress.
 - [ ] Captura del pipeline de GitHub Actions en verde.
-- [ ] Captura de Artifact Registry con al menos una imagen de quotes-api.
+- [x] Captura de Artifact Registry con al menos una imagen de quotes-api.
 - [ ] Captura del dashboard de Cloud Monitoring con métricas.
 - [ ] Captura o export de la política de alerta configurada.
 - [ ] Salida real de `curl https://<URL_PUBLICA>/health`.
 - [ ] Salida real de `curl https://<URL_PUBLICA>/quotes`.
+
+## Evidencia recibida: Docker y Artifact Registry
+
+### 04 — Artifact Registry (evidencia oficial)
+
+![Artifact Registry — repositorio registry002 con la imagen quotes-api](04-artifact-registry.webp)
+
+La captura muestra Google Cloud Artifact Registry, proyecto `manlab01`, ubicación `us-central1`, repositorio Docker `registry002` y la imagen `quotes-api` listada.
+
+### Evidencia complementaria — Docker Desktop
+
+![Docker Desktop — imagen local construida para el registro de GCP](04b-docker-desktop-local-image.webp)
+
+Esta captura es complementaria: muestra una imagen local con etiqueta `manual-20261130035024` y tamaño aproximado de 149.05 MB. No sustituye la evidencia oficial del repositorio remoto de Artifact Registry.
 
 ## Comandos para capturas
 
@@ -63,7 +77,8 @@ No abrir el PR de entrega antes de que la URL pública y las evidencias principa
 - 01-kubernetes.png
 - 02-gateway-https.png
 - 03-github-actions.png
-- 04-artifact-registry.png
+- 04-artifact-registry.webp
+- 04b-docker-desktop-local-image.webp (complementaria)
 - 05-cloud-monitoring.png
 - 06-alert-policy.png
 - 07-health.txt
