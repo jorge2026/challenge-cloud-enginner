@@ -28,6 +28,7 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 | Secretos | Secret Manager + GKE Secret Manager add-on |
 | Imágenes | Artifact Registry |
 | CI/CD | GitHub Actions + Workload Identity Federation |
+| Entrada | GKE Gateway API, balanceador externo y certificado SSL administrado por Google |
 | Observabilidad | Cloud Logging, Managed Prometheus y Cloud Monitoring |
 
 La arquitectura utiliza una VPC nueva dentro de manlab02. No reutiliza ni modifica recursos de otros proyectos o Shared VPC. El proyecto host manlab03 queda fuera del alcance operativo de este repositorio.
@@ -40,7 +41,7 @@ La arquitectura utiliza una VPC nueva dentro de manlab02. No reutiliza ni modifi
 - kubectl.
 - Acceso de escritura al fork y permisos para configurar variables de repositorio GitHub.
 - Cuenta MongoDB Atlas y un clúster GCP en una región compatible con el PSC elegido.
-- Dominio controlado por el equipo para emitir y validar el certificado HTTPS administrado.
+- Para HTTPS se utiliza un hostname generado con sslip.io a partir de la IP global reservada; no se requiere comprar un dominio propio. La emisión del certificado administrado debe verificarse después de asociarlo al Gateway.
 
 ## 1. Validación local
 
@@ -89,9 +90,19 @@ Después de aprobar el plan y el presupuesto:
 terraform -chdir=terraform apply -var-file=terraform.tfvars
 ~~~
 
-Terraform crea la VPC dedicada, subnet, Cloud Router/NAT, GKE Autopilot, Artifact Registry, identidades y secretos, y los recursos de Cloud Monitoring definidos en sus módulos.
+Terraform crea la VPC dedicada, subnet, Cloud Router/NAT, GKE Autopilot, Artifact Registry, identidades, secretos, recursos de Cloud Monitoring, una IP global para el Gateway y un certificado SSL administrado por Google.
 
 MongoDB Atlas no es creado por Terraform. El clúster Atlas y su Private Service Connect service attachment deben configurarse en Atlas y verificarse antes de habilitar el endpoint PSC en Terraform.
+
+Después del apply, consulta el hostname público previsto:
+
+~~~bash
+terraform -chdir=terraform output -raw gateway_public_ip
+terraform -chdir=terraform output -raw gateway_hostname
+terraform -chdir=terraform output -raw gateway_ssl_certificate_name
+~~~
+
+El hostname tiene formato IP.sslip.io. La emisión del certificado puede tardar; confirma que el certificado esté ACTIVE y que el Gateway esté PROGRAMMED antes de usar HTTPS.
 
 ## 4. Configuración de MongoDB
 
@@ -102,9 +113,7 @@ Después de desplegar Terraform y crear el clúster Atlas y el endpoint PSC:
 3. Carga el URI privado en Secret Manager usando un archivo local protegido; no lo pases como argumento ni lo escribas en el repositorio.
 
 ~~~bash
-gcloud secrets versions add quotes-api-mongo-uri \
-  --project=manlab02 \
-  --data-file=/ruta/segura/mongo-uri.txt
+gcloud secrets versions add quotes-api-mongo-uri   --project=manlab02   --data-file=/ruta/segura/mongo-uri.txt
 ~~~
 
 El archivo debe contener únicamente el URI de conexión y mantenerse fuera del repositorio. El manifiesto SecretProviderClass lee la versión latest como archivo para la API.
@@ -119,7 +128,7 @@ Antes de habilitar el despliegue:
 - Comprueba que la condición OIDC confía en este repositorio y rama.
 - Comprueba que el Service Account tenga solo los permisos necesarios.
 - Carga el secreto MongoDB y verifica PSC/DNS.
-- Configura la variable de repositorio PUBLIC_URL cuando HTTPS esté disponible.
+- Configura la variable de repositorio PUBLIC_URL con https:// seguido del output gateway_hostname, después de verificar el certificado.
 - Configura DEPLOY_ENABLED=true.
 
 El workflow publica las etiquetas sha-<commit> y latest en Artifact Registry y aplica k8s/base mediante Kustomize. El smoke test público se ejecuta cuando PUBLIC_URL está configurada.
@@ -127,9 +136,7 @@ El workflow publica las etiquetas sha-<commit> y latest en Artifact Registry y a
 ## 6. Acceso al clúster y verificación
 
 ~~~bash
-gcloud container clusters get-credentials kambista-gke-autopilot \
-  --region us-central1 \
-  --project manlab02
+gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab02
 
 kubectl get pods,svc,ingress -A
 kubectl get gateway,httproute -n quotes
@@ -138,22 +145,21 @@ kubectl rollout status deployment/quotes-api -n quotes
 kubectl rollout status deployment/nginx -n quotes
 ~~~
 
-El proyecto utiliza Gateway API; por ello, además del comando de evidencia solicitado, verifica Gateway y HTTPRoute. El manifiesto inicial del Gateway es HTTP. HTTPS y el certificado administrado deben configurarse y verificarse antes de declarar el servicio listo para evaluación.
+El proyecto utiliza Gateway API; por ello, además del comando de evidencia solicitado, verifica Gateway y HTTPRoute. El manifiesto configura HTTP→HTTPS redirect y un listener HTTPS con certificado SSL administrado por Google. No declares el servicio listo hasta comprobar que el certificado está activo y curl valida la cadena.
 
 ## 7. Pruebas funcionales
 
 Cuando exista una URL HTTPS real:
 
 ~~~bash
-curl --fail --show-error https://<URL_PUBLICA>/health
-curl --fail --show-error https://<URL_PUBLICA>/quotes
+PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
+curl --fail --show-error "$PUBLIC_URL/health"
+curl --fail --show-error "$PUBLIC_URL/quotes"
 
-curl --fail --show-error -X POST https://<URL_PUBLICA>/quotes \
-  -H 'Content-Type: application/json' \
-  -d '{"pair":"USD/PEN","buy":3.70,"sell":3.75}'
+curl --fail --show-error -X POST "$PUBLIC_URL/quotes"   -H 'Content-Type: application/json'   -d '{"pair":"USD/PEN","buy":3.70,"sell":3.75}'
 ~~~
 
-No sustituyas <URL_PUBLICA> por una URL inventada. Guarda las respuestas reales en docs/evidencia/.
+No sustituyas la URL por una dirección inventada. Guarda las respuestas reales en docs/evidencia/.
 
 ## 8. Observabilidad
 
@@ -175,8 +181,8 @@ Solo con aprobación explícita:
 terraform -chdir=terraform destroy -var-file=terraform.tfvars
 ~~~
 
-La arquitectura incluye GKE Autopilot regional, Gateway/Load Balancer, Cloud NAT, PSC, Artifact Registry y MongoDB Atlas; varios componentes generan cargos continuos. Revisa el costo estimado y el presupuesto antes de provisionar. No asumas que los créditos promocionales equivalen a un presupuesto operativo gratuito.
+La arquitectura incluye GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado SSL, Cloud NAT, PSC, Artifact Registry y MongoDB Atlas; varios componentes generan cargos continuos. Revisa el costo estimado y el presupuesto antes de provisionar. No asumas que los créditos promocionales equivalen a un presupuesto operativo gratuito.
 
 ## Estado de cumplimiento
 
-El checklist oficial y las siete evidencias se controlan en [ENTREGABLES.md](ENTREGABLES.md) y [docs/evidencia/README.md](docs/evidencia/README.md). La entrega solo estará completa cuando la URL HTTPS funcione, el pipeline despliegue, la API persista datos en MongoDB, exista dashboard y alerta verificables, se adjunten las evidencias y el servicio permanezca disponible al menos 48 horas después de abrir el PR.
+El checklist oficial y las evidencias se controlan en [ENTREGABLES.md](ENTREGABLES.md) y [docs/evidencia/README.md](docs/evidencia/README.md). La entrega solo estará completa cuando la URL HTTPS funcione, el pipeline despliegue, la API persista datos en MongoDB, exista dashboard y alerta verificables, se adjunten las evidencias y el servicio permanezca disponible al menos 48 horas después de abrir el PR.
