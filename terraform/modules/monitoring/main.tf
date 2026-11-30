@@ -1,3 +1,21 @@
+resource "google_monitoring_notification_channel" "email" {
+  project      = var.project_id
+  display_name = "email-alerts002"
+  type         = "email"
+  enabled      = true
+
+  labels = {
+    email_address = var.notification_email
+  }
+
+  user_labels = {
+    application = "quotes-api"
+    environment = "dev"
+    managed_by  = "terraform"
+    owner       = "platform"
+  }
+}
+
 resource "google_monitoring_dashboard" "quotes_api" {
   project = var.project_id
 
@@ -85,6 +103,10 @@ resource "google_monitoring_alert_policy" "container_restarts" {
   display_name = "quotes-api — repeated container restarts"
   combiner     = "OR"
   enabled      = true
+
+  notification_channels = [
+    google_monitoring_notification_channel.email.name
+  ]
 
   conditions {
     display_name = "More than two container restarts in five minutes"
