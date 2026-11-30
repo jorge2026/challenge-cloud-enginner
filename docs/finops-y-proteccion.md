@@ -16,7 +16,7 @@
 - La moneda de la cuenta de facturación todavía no se ha podido verificar porque el usuario no tiene permisos sobre la cuenta de facturación.
 - No convertir ni cargar S/ 450 como USD. Confirmar primero la moneda en Billing.
 - Destinatario solicitado para alertas: definido localmente en `notification_email`; no publicar la dirección en el repositorio.
-- Presupuesto de proyecto para `manlab01`, con alertas objetivo al 50%, 80%, 90% y 100%, pendiente de crear cuando se confirme la moneda y el acceso a Billing Budgets. El usuario recibió `PERMISSION_DENIED` al consultar la cuenta de facturación; `roles/owner` del proyecto no concede automáticamente permisos de Billing.
+- Presupuesto de proyecto `budget002` preparado como recurso Terraform opcional (`enable_project_budget=false` por defecto), con alertas al 50%, 80%, 90% y 100% enviadas por `email-alerts002`. Para habilitarlo, confirmar la moneda y configurar `billing_account_id`, `billing_currency_code` y `monthly_budget_amount_units` en el archivo local ignorado. Google permite presupuestos limitados a un solo proyecto con permisos de propietario/editor del proyecto; los presupuestos de toda la cuenta requieren Billing Account Costs Manager o Billing Account Administrator. La consulta directa de la cuenta de facturación devolvió `PERMISSION_DENIED`.
 - La arquitectura incluye GKE Autopilot regional, Load Balancer/Gateway, Cloud Armor, Artifact Registry, PSC y MongoDB Atlas. Cotizar el costo completo antes de habilitar operación continua.
 - Evaluar costos de logging, direcciones IP, balanceador, Cloud NAT, PSC, Cloud Armor, almacenamiento de imágenes y egreso.
 
