@@ -1,7 +1,7 @@
 variable "project_id" {
   description = "Google Cloud project ID dedicated to this challenge."
   type        = string
-  default     = "manlab02"
+  default     = "manlab01"
 }
 
 variable "region" {
