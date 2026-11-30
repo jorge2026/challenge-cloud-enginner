@@ -16,7 +16,7 @@ flowchart TB
           api["quotes-api Deployment<br/>2 réplicas mínimas + HPA"]
           gw --> nginx --> api
         end
-        psc["PSC consumer endpoint<br/>IP interna + DNS privado"]
+        psc["PSC consumer endpoint<br/>IP interna + Atlas PSC-aware SRV DNS"]
       end
       ip["IP global estática + SSL administrado por Google<br/>hostname dinámico sslip.io"]
       sm["Secret Manager<br/>MongoDB URI"]
