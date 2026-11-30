@@ -90,3 +90,9 @@ variable "notification_email" {
   type        = string
   default     = "jrn.01@outlook.com"
 }
+
+variable "cluster_deletion_protection" {
+  description = "Protect the GKE cluster from accidental deletion. Set false only for an approved teardown."
+  type        = bool
+  default     = true
+}
