@@ -191,13 +191,27 @@ El secreto `secret002` vive en Secret Manager y se monta mediante el add-on GKE 
 
 ## 11. Observabilidad y alertas
 
-Dashboard propuesto: quotes-api — GKE.  
+Dashboard: quotes-api — GKE.  
 Métricas: CPU, memoria y reinicios de contenedores.  
-Alerta: reinicios repetidos de contenedores en namespace quotes.
+Alerta: más de dos reinicios de contenedores en cinco minutos en namespace `quotes`.  
+Canal de correo: `jrn.01@outlook.com` (`email-alerts002`), creado por Terraform y asociado a la política.
 
-Completar los links reales y probar el canal de notificación después del despliegue. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
+Después del despliegue, verificar el canal en Cloud Monitoring, completar la verificación de correo si Google la solicita y probar la recepción. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
 
-## 12. Backups y restore
+## 12. Cloud Armor
+
+Terraform crea la política global `armor002` con reglas WAF OWASP CRS 4.22 para SQLi y XSS. El manifiesto `k8s/base/backend-security-policy.yaml` aplica `GCPBackendPolicy/backend-security-002` al Service `nginx`.
+
+Verificar asociación:
+
+~~~bash
+kubectl describe gcpbackendpolicy backend-security-002 -n quotes
+gcloud compute security-policies describe armor002 --project=manlab01
+~~~
+
+No considerar el backend protegido hasta confirmar que la política está adjunta y revisar los logs de solicitudes bloqueadas/permitidas.
+
+## 13. Backups y restore
 
 - **Motor:** MongoDB Atlas.
 - **Política de backup:** pendiente de verificar en el proyecto y plan Atlas.
@@ -205,17 +219,17 @@ Completar los links reales y probar el canal de notificación después del despl
 - **Restore test:** pendiente de ejecutar y documentar.
 - **Procedimiento:** seguir el mecanismo de restore soportado por el plan Atlas contratado; registrar fecha, cluster y resultado sin exponer credenciales.
 
-## 13. Costos y apagado
+## 14. Costos y apagado
 
 Los costos de GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
 
 No destruir recursos antes de completar la ventana de revisión de 48 horas y obtener autorización. Después, revisar un plan de destrucción y eliminar solo recursos administrados por el estado correspondiente.
 
-## 14. Evidencias de entrega
+## 15. Evidencias de entrega
 
 Seguir [evidencia/README.md](./evidencia/README.md). Registrar la hora de apertura del PR y verificar disponibilidad continua durante al menos 48 horas.
 
-## 15. Contactos y escalamiento
+## 16. Contactos y escalamiento
 
 - Responsable: responsable del repositorio.
 - Soporte GCP: https://cloud.google.com/support
