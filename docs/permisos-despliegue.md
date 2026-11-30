@@ -1,51 +1,74 @@
-# Permisos previos de despliegue — manlab02
+# GCP permissions preflight — manlab01
 
-El usuario que ejecuta Terraform debe tener permisos para crear recursos y para administrar las vinculaciones IAM que declara el código. La consulta anterior mostró `roles/editor` para el usuario en `manlab02`; Editor no permite modificar la política IAM del proyecto.
+## Verified project access
 
-## 1. Comprobar permisos efectivos
+The active account used for this challenge is `jorge.rodriguez@manantial.pe`.
 
-Ejecutar:
+Verified on 2026-11-29:
+
+- Project: `manlab01`
+- Project number: `471625809498`
+- Billing: enabled (billing account linked; budget-management permissions have not been verified)
+- Project IAM role for the active user: `roles/owner`
+- The Cloud Resource Manager `testIamPermissions` API returned all 13 requested permissions below.
+
+Permissions confirmed:
+
+- `resourcemanager.projects.setIamPolicy`
+- `iam.workloadIdentityPools.create`
+- `iam.workloadIdentityPoolProviders.create`
+- `iam.serviceAccounts.create`
+- `iam.serviceAccounts.setIamPolicy`
+- `compute.networks.create`
+- `compute.subnetworks.create`
+- `compute.forwardingRules.create`
+- `container.clusters.create`
+- `artifactregistry.repositories.create`
+- `secretmanager.secrets.create`
+- `monitoring.dashboards.create`
+- `monitoring.alertPolicies.create`
+
+## Recheck permissions
+
+The gcloud CLI command `gcloud projects test-iam-permissions` is not available in the installed CLI version. Use the REST API instead:
 
 ~~~bash
-gcloud config set project manlab02
-gcloud projects test-iam-permissions manlab02 \
-  --permissions=resourcemanager.projects.setIamPolicy,iam.workloadIdentityPools.create,iam.workloadIdentityPoolProviders.create,iam.serviceAccounts.create,iam.serviceAccounts.setIamPolicy,secretmanager.secrets.setIamPolicy,artifactregistry.repositories.setIamPolicy,compute.networks.create,compute.subnetworks.create,compute.forwardingRules.create,compute.addresses.create,compute.routers.create,compute.routers.update,container.clusters.create,monitoring.dashboards.create,monitoring.alertPolicies.create
+gcloud config set project manlab01
+
+curl -X POST \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "permissions": [
+      "resourcemanager.projects.setIamPolicy",
+      "iam.workloadIdentityPools.create",
+      "iam.workloadIdentityPoolProviders.create",
+      "iam.serviceAccounts.create",
+      "iam.serviceAccounts.setIamPolicy",
+      "compute.networks.create",
+      "compute.subnetworks.create",
+      "compute.forwardingRules.create",
+      "container.clusters.create",
+      "artifactregistry.repositories.create",
+      "secretmanager.secrets.create",
+      "monitoring.dashboards.create",
+      "monitoring.alertPolicies.create"
+    ]
+  }' \
+  "https://cloudresourcemanager.googleapis.com/v1/projects/manlab01:testIamPermissions"
 ~~~
 
-La salida lista únicamente los permisos efectivos. Si faltan permisos IAM, no ejecutar `terraform apply`: el despliegue podría crear infraestructura facturable y fallar a mitad del módulo de identidad.
+The API returns only the permissions granted to the caller on the project.
 
-## 2. Roles que debe evaluar el administrador
+## Safety
 
-Concederlos solo en el proyecto `manlab02`, nunca en `manlab03`, y preferir roles temporales o personalizados:
+- Terraform target project is `manlab01`.
+- Do not modify the existing `vpc001`, its subnets, routes, Cloud Router/NAT, peering range, or public IP addresses.
+- The challenge will use a new, independent VPC in `us-central1`.
+- Review the full Terraform plan and billing impact before applying.
+- Do not run `terraform destroy` against the project. Any cleanup must use a reviewed plan and target only challenge-owned resources.
+- The user has project Owner access; do not add redundant project-wide IAM roles.
 
-| Función Terraform | Rol predefinido a evaluar |
-|---|---|
-| Crear VPC, subnet, Cloud Router/NAT y PSC | `roles/compute.networkAdmin` |
-| Crear/actualizar bindings IAM del proyecto | `roles/resourcemanager.projectIamAdmin` |
-| Crear Workload Identity Pool y provider | `roles/iam.workloadIdentityPoolAdmin` |
-| Crear Service Account y su binding IAM | `roles/iam.serviceAccountAdmin` |
-| Vincular acceso al secreto de MongoDB | `roles/secretmanager.admin` |
-| Crear Artifact Registry y su binding IAM | `roles/artifactregistry.admin` |
-| Crear dashboard y alert policy | `roles/monitoring.editor` |
+## Billing
 
-El administrador puede conceder un rol de alcance más estrecho o un rol personalizado si cubre exactamente los permisos probados. No conceder `roles/owner` como solución permanente.
-
-## 3. Comprobar identidad y proyecto
-
-~~~bash
-gcloud auth list
-gcloud config get-value project
-gcloud projects describe manlab02 --format="value(projectId,projectNumber,lifecycleState)"
-~~~
-
-El proyecto debe ser `manlab02`. El código Terraform no declara recursos en `manlab03`.
-
-## 4. Después de conceder permisos
-
-Volver a ejecutar la comprobación del punto 1. Solo cuando estén presentes los permisos requeridos, generar el plan Terraform y revisar que todos los recursos estén bajo `manlab02` antes de aplicar.
-
-## Referencias oficiales
-
-- https://cloud.google.com/iam/docs/granting-changing-revoking-access
-- https://cloud.google.com/iam/docs/manage-workload-identity-pools-providers
-- https://cloud.google.com/secret-manager/docs/manage-access-to-secrets
+Project billing is enabled. Access to the billing account's budgets and remaining promotional credits has not yet been verified. Confirm budget visibility and estimate costs before provisioning GKE Autopilot, Cloud NAT, PSC and the external Gateway.
