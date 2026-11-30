@@ -11,6 +11,7 @@ The root module composes six modules:
 - artifact-registry: regional private Docker repository `registry002` for quotes-api, with writer access scoped to the CI service account.
 - identity-security: Secret Manager secret metadata `secret002` and workload access, GitHub OIDC Workload Identity Federation, and restricted deployer service account `sa-deployer002`.
 - monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, an alert policy for repeated restarts in the quotes namespace, and an email notification channel `email-alerts002` whose recipient is supplied through the ignored local variable `notification_email`. Verify the channel if Google requests it.
+- billing: optional project-scoped budget `budget002`, disabled by default until the billing currency is confirmed. When enabled, 50%, 80%, 90% and 100% thresholds use the Monitoring email channel.
 - public-edge: global static IPv4 address `ip002`, Google-managed Compute Engine SSL certificate `cert002`, and global Cloud Armor backend security policy `armor002` for the GKE external Gateway.
 
 ## Repository layout
@@ -80,6 +81,8 @@ The workflow validates and builds the app on pushes to the configured branch. Pu
 ## Monitoring
 
 The monitoring module provisions a Cloud Monitoring dashboard with CPU, memory and restart charts, an alert policy for repeated container restarts in namespace quotes, and an email notification channel `email-alerts002` whose recipient is supplied through the ignored local variable `notification_email`. These resources do not produce workload time series until GKE workloads are deployed and emitting metrics. Complete email verification if required and test delivery before calling alerting operational.
+
+The root module also contains an optional project-scoped Billing Budget. It remains disabled by default. To enable it, first confirm the billing currency, then set `enable_project_budget=true`, `billing_account_id`, `billing_currency_code` and `monthly_budget_amount_units` in the ignored local `terraform.tfvars`. The intended target is S/ 450 per month (S/ 15/day); use `450` only if the billing currency is PEN. The budget sends 50%, 80%, 90% and 100% threshold notifications through `email-alerts002`.
 
 ## Prerequisites
 
