@@ -4,13 +4,14 @@ Terraform root configuration for the dedicated challenge environment. This repos
 
 ## Current scope
 
-The root module composes five modules:
+The root module composes six modules:
 
 - networking: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router, Cloud NAT, and a reserved internal address for the MongoDB Atlas PSC consumer endpoint. The PSC forwarding rule remains disabled until Atlas supplies its GCP service attachment URI.
 - gke-autopilot: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on.
 - artifact-registry: regional private Docker repository for quotes-api, with writer access scoped to the CI service account.
 - identity-security: Secret Manager secret metadata and workload access, GitHub OIDC Workload Identity Federation, and a restricted GitHub deployer service account.
 - monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, plus an alert policy for repeated restarts in the quotes namespace.
+- public-edge: global static IPv4 address and Google-managed Compute Engine SSL certificate for the GKE external Gateway. The hostname is derived from the IP using sslip.io.
 
 ## Repository layout
 
@@ -27,7 +28,8 @@ terraform/
     ├── gke-autopilot/
     ├── artifact-registry/
     ├── identity-security/
-    └── monitoring/
+    ├── monitoring/
+    └── public-edge/
 ~~~
 
 ## Required inputs and CIDR approval
@@ -63,8 +65,9 @@ The workflow in .github/workflows/deploy.yml validates and builds the app on pus
 - GKE Autopilot is regional in us-central1.
 - Worker nodes use private IP addresses; the Kubernetes control-plane endpoint remains reachable through its public endpoint. Restrict administrative access through IAM and authorized access procedures before deployment.
 - Cloud NAT provides outbound connectivity for private workloads. It is billable and independent of PSC; private Atlas traffic uses the PSC endpoint, not NAT.
-- Gateway API is enabled on the cluster. The Kubernetes GatewayClass gke-l7-global-external-managed provisions the Google Cloud external Application Load Balancer.
-- The current Gateway manifest is HTTP-only. HTTPS must be completed with a verified hostname and a Certificate Manager certificate map before the service is declared ready.
+- Gateway API is enabled on the cluster. The GatewayClass gke-l7-global-external-managed provisions the Google Cloud external Application Load Balancer.
+- Terraform reserves the global Gateway IP and creates a Google-managed Compute Engine SSL certificate for the derived sslip.io hostname. The Gateway manifest references the certificate using networking.gke.io/pre-shared-certs and the named static address. HTTP is redirected to HTTPS.
+- Wait for the certificate to become ACTIVE and Gateway to become PROGRAMMED before publishing the URL. The current code is a deployment definition, not proof of an issued certificate.
 - MongoDB Atlas itself is not provisioned by Terraform. The selected design requires an Atlas cluster in GCP us-central1 (or a compatible region) and a GCP PSC service attachment. An existing AWS us-east-1 Atlas deployment cannot supply the GCP service attachment for this design.
 - The reserved PSC endpoint address is created in the challenge subnet. The forwarding rule is conditional: with psc_service_attachment = null, Terraform does not create the PSC connection. DNS/private hostname configuration and Atlas connection-string validation remain separate tasks.
 
@@ -104,7 +107,7 @@ A remote GCS backend is not configured yet. Local state must remain outside vers
 ## Cost and safety controls
 
 - Target project defaults to manlab02; verify it before every operation.
-- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, public IP resources, PSC, Artifact Registry storage, Secret Manager operations, dashboards, alerting and logs can incur charges.
+- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, global IP, managed certificate, PSC, Artifact Registry storage, Secret Manager operations, dashboards, alerting and logs can incur charges.
 - The challenge mentions USD 300 in promotional credits for eligible new accounts. The internal FinOps document sets a more conservative USD 30 target for the challenge horizon. Confirm billing access, remaining credits and a cost estimate before provisioning.
 - No pre-existing resources are imported, modified or deleted.
 - Never run terraform apply or terraform destroy without reviewing the complete plan and receiving explicit approval.
