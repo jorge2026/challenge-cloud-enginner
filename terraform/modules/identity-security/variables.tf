@@ -4,9 +4,9 @@ variable "project_id" {
 }
 
 variable "mongo_uri_secret_id" {
-  description = "Secret Manager secret resource name for the MongoDB connection URI."
+  description = "Secret Manager secret ID for the MongoDB connection URI."
   type        = string
-  default     = "quotes-api-mongo-uri"
+  default     = "secret002"
 }
 
 variable "kubernetes_namespace" {
@@ -42,17 +42,17 @@ variable "github_branch" {
 variable "github_pool_id" {
   description = "Workload Identity Pool ID for GitHub Actions."
   type        = string
-  default     = "kambista-github-pool"
+  default     = "wif-pool002"
 }
 
 variable "github_provider_id" {
   description = "OIDC provider ID for GitHub Actions."
   type        = string
-  default     = "github-actions"
+  default     = "wif-provider002"
 }
 
 variable "github_service_account_id" {
   description = "Google service account ID used by GitHub Actions."
   type        = string
-  default     = "github-deployer"
+  default     = "sa-deployer002"
 }
