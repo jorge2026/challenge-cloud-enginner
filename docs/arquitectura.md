@@ -1,6 +1,6 @@
 # Arquitectura — Cloud Platform
 
- > **Estado:** infraestructura principal GCP desplegada; conexión PSC GCP↔Atlas aceptada. El despliegue de aplicación, DNS/URI privada y pruebas desde GKE aún están pendientes.
+**Estado:** infraestructura principal GCP desplegada; conexión PSC GCP↔Atlas aceptada. El despliegue de aplicación, DNS/URI privada y pruebas desde GKE aún están pendientes.
 
 ~~~mermaid
 flowchart TB
