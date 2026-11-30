@@ -189,13 +189,15 @@ Configura un canal de notificación y verifica su recepción. Una política crea
 No destruyas recursos antes de completar la ventana de evaluación de 48 horas y obtener autorización. Después, revisa el plan de destrucción y elimina únicamente recursos administrados por el estado de Terraform.
 
 ~~~bash
-terraform -chdir=terraform plan -destroy -var-file=terraform.tfvars
+terraform -chdir=terraform plan -destroy -var-file=terraform.tfvars -var="cluster_deletion_protection=false"
 ~~~
+
+La protección contra eliminación del clúster está habilitada por defecto. Solo desactívala para un teardown autorizado y después de revisar el plan.
 
 Solo con aprobación explícita:
 
 ~~~bash
-terraform -chdir=terraform apply -destroy -var-file=terraform.tfvars
+terraform -chdir=terraform apply -destroy -var-file=terraform.tfvars -var="cluster_deletion_protection=false"
 ~~~
 
 La arquitectura incluye GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado SSL, Cloud NAT, PSC, Artifact Registry y MongoDB Atlas; varios componentes generan cargos continuos. Revisa costo estimado, créditos y presupuesto antes de provisionar.
