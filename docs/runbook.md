@@ -167,12 +167,12 @@ Verificar requests de CPU en Deployment y disponibilidad de métricas.
 
 La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
 
-El service attachment GCP de Atlas ya fue suministrado: `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`. El endpoint consumidor PSC en la VPC `vpc002` se crea mediante Terraform. Después de crear el forwarding rule, registra la interfaz en Atlas con `atlas privateEndpoints gcp interfaces create`, usando el `endpointServiceId` que devuelve `atlas privateEndpoints gcp list`, el nombre `psc002-endpoint`, la IP reservada de Terraform y el proyecto consumidor `manlab01`. Confirma que PSC port mapping esté habilitado antes de registrar la interfaz.
+El service attachment GCP de Atlas es `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`. La interfaz consumidora ya está registrada en Atlas: endpoint service ID `6b0d1e01bddb1091308a82e5`, endpoint group `psc002-endpoint`, IP `10.40.0.2`, estado Atlas `AVAILABLE`. GCP forwarding rule `psc002-endpoint` reporta PSC `ACCEPTED` (connection ID `142106629610405890`).
 
 Verificar:
-- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado en la última inspección).
-- Service attachment Atlas suministrado; verificar en Atlas que PSC port mapping esté habilitado.
-- Interfaz del endpoint consumidor registrada en Atlas y estado GCP PSC `ACCEPTED` (validar con `terraform output atlas_psc_connection_status`).
+- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (estado `IDLE` en la última inspección).
+- Service attachment Atlas coincide con el endpoint service de región `CENTRAL_US`.
+- Interfaz Atlas `AVAILABLE` y conexión GCP PSC `ACCEPTED` (connection ID `142106629610405890`).
 - DNS privado resuelve al endpoint privado esperado.
 - La API puede leer quotes y crear una cotización.
 - Los backups y la retención de Atlas están habilitados según el plan contratado.
