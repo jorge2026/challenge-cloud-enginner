@@ -101,11 +101,47 @@ terraform -chdir=terraform output atlas_psc_connection_status
 terraform -chdir=terraform output atlas_psc_connection_id
 ~~~
 
-Inspect the forwarding rule and confirm PSC connection status is `ACCEPTED`. In Atlas, confirm the GCP private endpoint is available/active.
+Confirm the forwarding rule exists and capture its reserved IP and name. The PSC connection can remain `PENDING` until the consumer endpoint is registered in Atlas.
 
-Do not proceed to application rollout until the endpoint is accepted by Atlas.
+## 5. Register the consumer endpoint in Atlas
 
-## 5. Get the private connection string
+Creating the GCP forwarding rule is not the final Atlas handshake. Register the consumer endpoint interface with Atlas using the forwarding rule name and reserved private IP.
+
+First, inspect the Atlas private endpoint inventory and identify the **endpointServiceId** for the supplied CENTRAL_US service attachment. This is a separate Atlas identifier; do not assume it is the Atlas project ID or the GCP service attachment URI.
+
+```bash
+atlas privateEndpoints gcp list --projectId 6b0c715847499b6d2a7394f4 --output json
+```
+
+After identifying the matching `endpointServiceId`, register the GCP endpoint. The endpoint group name below is a stable label for this port-mapped endpoint:
+
+```bash
+ATLAS_ENDPOINT_SERVICE_ID="<24-character-endpointServiceId>"
+ATLAS_ENDPOINT_GROUP="manlab01-us-central1"
+PSC_IP="$(terraform -chdir=terraform output -raw atlas_psc_endpoint_ip)"
+
+atlas privateEndpoints gcp interfaces create "$ATLAS_ENDPOINT_GROUP" \
+  --endpointServiceId "$ATLAS_ENDPOINT_SERVICE_ID" \
+  --gcpProjectId manlab01 \
+  --endpoint "psc002-endpoint@$PSC_IP" \
+  --projectId 6b0c715847499b6d2a7394f4
+```
+
+Use Atlas credentials with Project Owner permission for this operation. Confirm the interface is created in Atlas before continuing.
+
+## 6. Verify the PSC connection
+
+```bash
+terraform -chdir=terraform output atlas_psc_connection_status
+terraform -chdir=terraform output atlas_psc_connection_id
+atlas privateEndpoints gcp interfaces describe "$ATLAS_ENDPOINT_GROUP" \
+  --endpointServiceId "$ATLAS_ENDPOINT_SERVICE_ID" \
+  --projectId 6b0c715847499b6d2a7394f4
+```
+
+Required state: GCP PSC connection `ACCEPTED` and Atlas endpoint group/interface `AVAILABLE`. Do not deploy the application or configure its production connection string until both sides are ready.
+
+## 7. Get the private connection string
 
 After Atlas accepts the endpoint:
 
@@ -116,7 +152,7 @@ After Atlas accepts the endpoint:
 
 Do not use the standard public connection string for the GKE workload.
 
-## 6. Create a least-privilege application user
+## 8. Create a least-privilege application user
 
 Create a dedicated database user for the application. Grant only `readWrite` on database `quotes`; do not use the existing `atlasAdmin` user from the application.
 
@@ -133,7 +169,7 @@ rm -f /tmp/quotes-mongo-uri.txt
 
 Never paste the URI/password into Git, Terraform variables, Kubernetes YAML, GitHub Actions logs or chat. Terraform creates the Secret Manager container and grants the GKE workload identity access to that secret.
 
-## 7. Test from GKE
+## 9. Test from GKE
 
 After GKE is provisioned, Secret Manager contains the URI, and the API is deployed:
 
