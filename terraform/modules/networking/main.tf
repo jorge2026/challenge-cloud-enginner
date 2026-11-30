@@ -1,7 +1,7 @@
 resource "google_compute_network" "this" {
   name                    = var.network_name
   project                 = var.project_id
-  description             = "Dedicated VPC for the Kambista Cloud Engineer challenge."
+  description             = "Dedicated custom-mode VPC for application workloads."
   auto_create_subnetworks = false
   routing_mode            = "GLOBAL"
 }
@@ -26,23 +26,23 @@ resource "google_compute_subnetwork" "this" {
   }
 
   log_config {
-    aggregation_interval = "INTERVAL_5_SEC"
-    flow_sampling        = 0.0
+    aggregation_interval = "INTERVAL_1_MIN"
+    flow_sampling        = 0.5
     metadata             = "EXCLUDE_ALL_METADATA"
   }
 
-  description = "Regional subnet dedicated to the Kambista challenge workloads."
+  description = "Regional subnet for private application workloads."
 }
 
 resource "google_compute_router" "this" {
-  name    = "${var.network_name}-router"
+  name    = var.router_name
   project = var.project_id
   region  = var.region
   network = google_compute_network.this.id
 }
 
 resource "google_compute_router_nat" "this" {
-  name                               = "${var.network_name}-nat"
+  name                               = var.nat_name
   project                            = var.project_id
   region                             = var.region
   router                             = google_compute_router.this.name
@@ -50,8 +50,8 @@ resource "google_compute_router_nat" "this" {
   source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
 }
 
-# Reserve the consumer endpoint IP in the challenge subnet even before Atlas
-# provides its service attachment. The PSC forwarding rule remains conditional.
+# Reserve the regional consumer endpoint IP; create the forwarding rule only
+# after the Atlas service attachment URI is available.
 resource "google_compute_address" "atlas_psc" {
   name         = var.psc_endpoint_address_name
   project      = var.project_id
@@ -61,9 +61,10 @@ resource "google_compute_address" "atlas_psc" {
   subnetwork   = google_compute_subnetwork.this.id
 
   labels = {
-    application = "kambista-challenge"
+    application = "quotes-api"
     managed_by  = "terraform"
-    component   = "atlas-psc"
+    component   = "psc"
+    environment = "dev"
   }
 }
 
