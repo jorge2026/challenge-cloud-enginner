@@ -29,7 +29,7 @@ NGINX se mantiene como reverse proxy interno delante de quotes-api. HTTP redirig
 
 GitHub Actions construye y publica la imagen en Artifact Registry y despliega Kustomize en GKE. La autenticación usa OIDC y Workload Identity Federation, sin claves JSON.
 
-La ejecución 146 terminó en Success. La imagen desplegada usa el tag sha-c1d969816cf5ed27417dda5214dd49217e978c3b.
+La ejecución #147 terminó en Success. El pipeline publica cada imagen con el tag inmutable sha-<commit>.
 
 ## 5. Secretos
 

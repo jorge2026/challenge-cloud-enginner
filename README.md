@@ -28,7 +28,7 @@
 - HTTPS /health: HTTP 200; MongoDB: connected.
 - HTTPS /quotes: HTTP 200; actualmente devuelve count=0 e items=[].
 - HTTP redirige a HTTPS con código 301.
-- GitHub Actions publicó y desplegó la imagen sha-c1d969816cf5ed27417dda5214dd49217e978c3b.
+- GitHub Actions publicó y desplegó la imagen identificada por el commit de la ejecución.
 - Rollout de quotes-api completado con 2/2 Pods Running.
 
 **Pendiente de validación funcional:** ejecutar POST /quotes con datos de prueba. El endpoint está implementado, pero no se registra como probado todavía.

@@ -1,61 +1,91 @@
-# Kubernetes manifests — quotes-api
+# Kubernetes — quotes-api
 
-This directory contains Kubernetes workload definitions. These files are source configuration only; they have not been applied to a cluster.
+Manifiestos desplegados en GKE Autopilot `gke002`, namespace `quotes`. El despliegue se realiza mediante GitHub Actions; no aplicar cambios manuales sin registrarlos en el repositorio.
 
-## Workload topology
+## Arquitectura
 
-`Gateway (GKE Gateway API) → Cloud Armor policy → Nginx Service → Nginx Deployment → quotes-api Service → quotes-api Deployment → MongoDB Atlas`
+`Gateway API → balanceador HTTPS → Cloud Armor → Service nginx → Deployment nginx → Service quotes-api → Deployment quotes-api → MongoDB Atlas`.
 
-MongoDB is external to the cluster by design. The application receives its MongoDB URI from Google Secret Manager through the GKE Secret Manager add-on and a SecretProviderClass. The CSI volume mounts the secret as a read-only file at `/var/run/secrets/mongodb/MONGO_URI`. No Kubernetes Secret containing the URI is created by these manifests.
+MongoDB está fuera del clúster. La API obtiene la URI desde Secret Manager mediante GKE Secret Manager CSI y la monta como archivo de solo lectura en `/var/run/secrets/mongodb/MONGO_URI`. No se crea un Kubernetes Secret con la URI.
 
-## Included resources
+## Recursos incluidos
 
-- Namespace `quotes` with Pod Security Admission set to restricted.
-- `quotes-api` Deployment with two replicas, rolling update, resource requests/limits, security context, startup/readiness/liveness probes and zone topology spreading.
-- `quotes-api` ClusterIP Service.
-- CPU-based HorizontalPodAutoscaler (2–5 replicas, 70% target).
-- Nginx unprivileged Deployment with two replicas, NGINX configuration from the versioned file `k8s/base/nginx.conf`, generated into a ConfigMap by Kustomize, health endpoint and ClusterIP Service.
-- Gateway API Gateway and HTTPRoute for the GKE global external managed GatewayClass.
-- GCPBackendPolicy `backend-security-002` attaching Cloud Armor policy `armor002` to the `nginx` Service backend.
-- SecretProviderClass `quotes-api-secrets` for the GKE Secret Manager CSI integration.
+- Namespace `quotes` con Pod Security Admission en modo `restricted`.
+- Deployment `quotes-api`: 2 réplicas, rolling update, recursos, contexto de seguridad, startup/readiness/liveness probes y distribución entre zonas.
+- Service interno `quotes-api`.
+- HPA de `quotes-api`: mínimo 2, máximo 5 réplicas y objetivo CPU 70 %.
+- Deployment `nginx`: 2 réplicas, usuario sin privilegios, configuración versionada y endpoint de salud.
+- Service interno `nginx`.
+- Gateway API y HTTPRoute para la clase `gke-l7-global-external-managed`.
+- GCPBackendPolicy `backend-security-002`, que asocia Cloud Armor `armor002` al Service `nginx`.
+- SecretProviderClass `quotes-api-secrets` para leer el secreto desde Secret Manager.
 
-## Image
+## NGINX
 
-Kustomize rewrites the local image reference to:
+La configuración está en [`k8s/base/nginx.conf`](base/nginx.conf). Kustomize genera el ConfigMap `nginx-config` a partir de ese archivo y actualiza automáticamente la referencia del Deployment.
 
-`us-central1-docker.pkg.dev/manlab01/registry002/quotes-api:REPLACE_WITH_COMMIT_SHA`
+NGINX:
+- Reenvía las solicitudes a `quotes-api:3000`.
+- Conserva `X-Forwarded-Proto` enviado por el balanceador HTTPS.
+- Configura `Host`, `X-Forwarded-For` y `X-Real-IP`.
+- Limita el cuerpo a 1 MiB y define timeouts de conexión y lectura.
+- Expone `/healthz` para sus probes.
 
-Replace the tag with an immutable image tag produced by CI/CD before deployment. The Artifact Registry repository `registry002` must exist first.
+## Imagen
+
+Artifact Registry:
+
+```text
+us-central1-docker.pkg.dev/manlab01/registry002/quotes-api:sha-<commit>
+```
+
+El workflow actualiza el tag en el entorno de ejecución antes de aplicar Kustomize. No se debe desplegar una etiqueta placeholder desde una sesión manual.
 
 ## Probes
 
-The application contract documents `/health` for liveness and `/ready` for readiness. The startup probe uses a TCP socket so a slow MongoDB connection does not prevent the Node process from completing startup.
+- Startup y liveness de la API: TCP en el puerto 3000.
+- Readiness de la API: `GET /ready`; responde 200 solo cuando MongoDB está conectado.
+- NGINX: `GET /healthz`.
 
-Note: the current `/health` implementation returns HTTP 503 when MongoDB is disconnected. Kubernetes uses the TCP startup/liveness probe and the `/ready` HTTP readiness probe, so a database outage does not by itself trigger liveness restarts.
+La liveness TCP evita reiniciar la API únicamente por una interrupción temporal de MongoDB. El endpoint público `/health` devuelve 503 cuando la base no está conectada.
 
-Nginx exposes `/healthz` locally and forwards all other paths to `quotes-api:3000`.
+## Secreto
 
-## Secret prerequisite
+Antes de que la API arranque debe existir una versión en Secret Manager:
+- Proyecto: `manlab01`.
+- Secreto: `secret002`.
+- Archivo montado: `/var/run/secrets/mongodb/MONGO_URI`.
 
-Before creating the Deployment, create a Secret Manager version in project `manlab01`, secret ID `secret002`. The SecretProviderClass reads the latest version and mounts it as the file `MONGO_URI` in the quotes-api container. The Terraform identity module grants the GKE workload principal access to this one secret.
+Terraform crea el secreto y asigna acceso a la identidad de la carga. La carga del valor se realiza por separado desde un archivo local protegido. No publicar el valor en Git, manifiestos, logs ni argumentos de comandos.
 
-Never commit the secret value or place it in Terraform variables, Kubernetes manifests, GitHub Actions logs or shell command arguments.
+## Gateway y costos
 
-## Gateway and cost warning
+El Gateway crea recursos de balanceo de Google Cloud y genera cargos. Usa la IP global `ip002`, el certificado administrado `cert002` y redirige HTTP a HTTPS.
 
-Applying `gateway.yaml` causes GKE Gateway to provision Google Cloud load-balancing resources and can incur charges. The manifest configures HTTP→HTTPS redirect and an HTTPS listener using the Google-managed certificate `cert002` and global static IP `ip002`. The separate `backend-security-policy.yaml` manifest attaches the Terraform-managed Cloud Armor policy `armor002` to the Nginx backend Service. Wait until the Gateway is PROGRAMMED and the certificate is ACTIVE before publishing the URL.
+Antes de publicar el servicio, comprobar:
+- Gateway `quotes-gateway`: `PROGRAMMED=True`.
+- Certificado `cert002`: `ACTIVE`.
+- HTTPRoute asociadas y backend NGINX saludable.
 
-## Validation
+Cloud Armor debe reportar `Attached=True` en `GCPBackendPolicy/backend-security-002`.
 
-From the repository root:
+## Validación
 
-~~~bash
+Desde la raíz del repositorio:
+
+```bash
 kubectl kustomize k8s/base
 kubectl apply --dry-run=client -k k8s/base
-~~~
+```
 
-A client-side dry run does not prove that the target GKE cluster supports the GatewayClass or has all required APIs enabled. Validate against the target cluster before applying.
+La validación local no confirma que el clúster tenga las APIs, GatewayClass ni permisos necesarios. El despliegue real se realiza mediante GitHub Actions.
 
-After deployment, verify that `GCPBackendPolicy/backend-security-002` reports `Attached=True`; the policy must exist in GCP before this manifest is applied.
+Después del despliegue:
 
-No resources have been deployed by adding these manifests.
+```bash
+kubectl get pods,svc,ingress -A
+kubectl get gateway,httproute -n quotes
+kubectl get hpa -n quotes
+kubectl get gcpbackendpolicy backend-security-002 -n quotes
+```
+
