@@ -12,8 +12,9 @@ resource "google_secret_manager_secret" "mongo_uri" {
 
   labels = {
     application = "quotes-api"
-    managed_by  = "terraform"
     environment = "dev"
+    managed_by  = "terraform"
+    owner       = "platform"
   }
 }
 
