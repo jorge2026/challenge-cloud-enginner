@@ -5,7 +5,7 @@
 - **Servicio:** quotes-api.
 - **Responsable:** propietario del fork.
 - **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
-- **Rama de entrega:** `feature/kambista-platform`.
+- **Rama de entrega:** `feature/Jorge`.
 - **URL pública:** https://136.69.79.233.sslip.io
 - **Entorno:** reto técnico (no es un entorno productivo de Kambista).
 - **Proyecto GCP:** `manlab01`.
@@ -72,7 +72,7 @@ No compartir kubeconfig, credenciales ni el contenido del secreto de MongoDB.
 
 ### Despliegue habitual
 
-El despliegue se ejecuta desde GitHub Actions al hacer push a `feature/kambista-platform` o mediante `workflow_dispatch`.
+El despliegue se ejecuta desde GitHub Actions al hacer push a `feature/Jorge` o mediante `workflow_dispatch`.
 
 El pipeline:
 1. Valida formato y configuración de Terraform.

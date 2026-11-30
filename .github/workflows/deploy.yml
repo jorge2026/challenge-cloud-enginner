@@ -3,7 +3,7 @@ name: Build and deploy quotes-api
 on:
   push:
     branches:
-      - feature/kambista-platform
+      - feature/Jorge
     paths:
       - "app/**"
       - "k8s/**"

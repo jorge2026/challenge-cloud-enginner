@@ -123,7 +123,7 @@ En Settings → Secrets and variables → Actions → Variables, crear:
 - DEPLOY_ENABLED = true
 - PUBLIC_URL = https://136.69.79.233.sslip.io
 
-El workflow usa Workload Identity Federation; no requiere claves JSON. Los pushes a feature/kambista-platform y la ejecución manual disparan el workflow.
+El workflow usa Workload Identity Federation; no requiere claves JSON. Los pushes a feature/Jorge y la ejecución manual disparan el workflow.
 
 ### 4. Desplegar y validar
 

@@ -82,7 +82,7 @@ No mostrar el contenido del archivo ni guardarlo en el repositorio.
 ## CI/CD
 
 Workflow: .github/workflows/deploy.yml  
-Rama: feature/kambista-platform  
+Rama: feature/Jorge  
 Variables del repositorio:
 - DEPLOY_ENABLED=true
 - PUBLIC_URL=https://136.69.79.233.sslip.io
