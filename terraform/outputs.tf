@@ -24,7 +24,7 @@ output "gke_cluster_name" {
 }
 
 output "gke_cluster_location" {
-  description = "Region of the GKE Autopilot cluster."
+  description = "Region of the GKE cluster."
   value       = module.gke_autopilot.cluster_location
 }
 
@@ -56,4 +56,14 @@ output "atlas_psc_endpoint_ip" {
 output "atlas_psc_forwarding_rule_name" {
   description = "PSC consumer forwarding rule name, null until the Atlas service attachment is configured."
   value       = module.networking.atlas_psc_forwarding_rule_name
+}
+
+output "monitoring_dashboard_id" {
+  description = "Cloud Monitoring dashboard ID for quotes-api."
+  value       = module.monitoring.dashboard_id
+}
+
+output "monitoring_alert_policy_name" {
+  description = "Cloud Monitoring alert policy for repeated container restarts."
+  value       = module.monitoring.alert_policy_name
 }
