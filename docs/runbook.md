@@ -194,7 +194,7 @@ El secreto `secret002` vive en Secret Manager y se monta mediante el add-on GKE 
 Dashboard: quotes-api — GKE.  
 Métricas: CPU, memoria y reinicios de contenedores.  
 Alerta: más de dos reinicios de contenedores en cinco minutos en namespace `quotes`.  
-Canal de correo: `jrn.01@outlook.com` (`email-alerts002`), creado por Terraform y asociado a la política.
+Canal de correo: `email-alerts002`, creado por Terraform y asociado a la política. El destinatario se define localmente en `notification_email` dentro de `terraform.tfvars`, que no se versiona.
 
 Después del despliegue, verificar el canal en Cloud Monitoring, completar la verificación de correo si Google la solicita y probar la recepción. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
 
