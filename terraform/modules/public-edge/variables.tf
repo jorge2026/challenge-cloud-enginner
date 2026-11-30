@@ -4,13 +4,13 @@ variable "project_id" {
 }
 
 variable "gateway_ip_name" {
-  description = "Global static IPv4 address name for the GKE Gateway."
+  description = "Global static IPv4 address name for the external GKE Gateway."
   type        = string
-  default     = "kambista-challenge-gateway-ip"
+  default     = "ip002"
 }
 
 variable "certificate_name" {
   description = "Google-managed global SSL certificate name for the GKE Gateway."
   type        = string
-  default     = "kambista-challenge-gateway-cert"
+  default     = "cert002"
 }
