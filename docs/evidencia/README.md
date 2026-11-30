@@ -1,4 +1,4 @@
-# Evidencias — Kambista Cloud Engineer Challenge
+# Evidencias — Cloud Platform
 
 Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crear capturas ficticias ni marcar una evidencia como completada hasta obtenerla del entorno real.
 
@@ -7,14 +7,14 @@ Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crea
 - [ ] URL pública o IP del servicio desplegado y funcionando.
 - [ ] Mantener el servicio disponible durante al menos 48 horas después de abrir el PR.
 - [ ] Captura del endpoint privado GCP en Atlas y del PSC forwarding rule aceptado en manlab01 (evidencia técnica adicional).
-- [ ] Captura de kubectl get pods,svc,ingress -A mostrando los recursos en estado esperado.
-- [ ] Captura adicional de kubectl get gateway,httproute -n quotes, porque la solución usa Gateway API en lugar de Ingress.
+- [ ] Captura de `kubectl get pods,svc,ingress -A` mostrando los recursos en estado esperado.
+- [ ] Captura adicional de `kubectl get gateway,httproute -n quotes`, porque la solución usa Gateway API en lugar de Ingress.
 - [ ] Captura del pipeline de GitHub Actions en verde.
 - [ ] Captura de Artifact Registry con al menos una imagen de quotes-api.
 - [ ] Captura del dashboard de Cloud Monitoring con métricas.
 - [ ] Captura o export de la política de alerta configurada.
-- [ ] Salida real de curl https://<URL_PUBLICA>/health.
-- [ ] Salida real de curl https://<URL_PUBLICA>/quotes.
+- [ ] Salida real de `curl https://<URL_PUBLICA>/health`.
+- [ ] Salida real de `curl https://<URL_PUBLICA>/quotes`.
 
 ## Comandos para capturas
 
@@ -28,7 +28,7 @@ kubectl get hpa -n quotes
 terraform -chdir=terraform output -raw gateway_public_ip
 terraform -chdir=terraform output -raw gateway_hostname
 kubectl describe gateway quotes-gateway -n quotes
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
+gcloud compute ssl-certificates describe cert002 --global --project=manlab01
 ~~~
 
 ~~~bash
@@ -38,7 +38,9 @@ curl --fail --show-error "$PUBLIC_URL/quotes"
 ~~~
 
 ~~~bash
-gcloud artifacts docker images list   us-central1-docker.pkg.dev/manlab01/kambista-challenge   --include-tags
+gcloud artifacts docker images list \
+  us-central1-docker.pkg.dev/manlab01/registry002 \
+  --include-tags
 ~~~
 
 ## Registro de disponibilidad 48 horas
@@ -54,9 +56,9 @@ Completar después de abrir el PR:
 - Verificación final:
 - Incidentes durante la ventana:
 
-No abrir el PR de entrega antes de que la URL pública y las evidencias principales estén listas. No destruir recursos hasta que Kambista confirme la recepción y termine la revisión.
+No abrir el PR de entrega antes de que la URL pública y las evidencias principales estén listas. No destruir recursos hasta que termine la ventana de revisión y la limpieza sea autorizada.
 
-## Convención de nombres sugerida
+## Convención de nombres de evidencias
 
 - 01-kubernetes.png
 - 02-gateway-https.png
