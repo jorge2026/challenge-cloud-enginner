@@ -1,50 +1,62 @@
 variable "project_id" {
-  description = "Google Cloud project ID dedicated to this challenge."
+  description = "Google Cloud project ID for the deployment."
   type        = string
   default     = "manlab01"
 }
 
 variable "region" {
-  description = "Google Cloud region for challenge resources."
+  description = "Google Cloud region for deployment resources."
   type        = string
   default     = "us-central1"
 }
 
 variable "network_name" {
-  description = "Name of the dedicated challenge VPC."
+  description = "Name of the dedicated custom-mode VPC."
   type        = string
-  default     = "kambista-challenge-vpc"
+  default     = "vpc002"
 }
 
 variable "subnetwork_name" {
   description = "Name of the dedicated regional subnet."
   type        = string
-  default     = "kambista-challenge-subnet"
+  default     = "subnet002"
+}
+
+variable "router_name" {
+  description = "Name of the Cloud Router for the dedicated VPC."
+  type        = string
+  default     = "router002"
+}
+
+variable "nat_name" {
+  description = "Name of the Cloud NAT configuration."
+  type        = string
+  default     = "nat002"
 }
 
 variable "primary_ipv4_cidr" {
-  description = "Primary subnet CIDR. Must be approved after checking all connected networks."
+  description = "Primary subnet CIDR. Confirm no overlap with connected or future networks before deployment."
   type        = string
 }
 
 variable "pods_ipv4_cidr" {
-  description = "Secondary subnet CIDR for GKE Pods. Must be approved before use."
+  description = "Secondary subnet CIDR for GKE Pods."
   type        = string
 }
 
 variable "services_ipv4_cidr" {
-  description = "Secondary subnet CIDR for Kubernetes Services. Must be approved before use."
+  description = "Secondary subnet CIDR for Kubernetes Services."
   type        = string
 }
 
 variable "cluster_name" {
   description = "Name of the regional GKE Autopilot cluster."
   type        = string
-  default     = "kambista-gke-autopilot"
+  default     = "gke002"
 }
 
 variable "master_ipv4_cidr" {
-  description = "Dedicated /28 GKE control-plane range; must be approved after overlap checks."
+  description = "Dedicated /28 GKE control-plane range; confirm against connected and future networks."
   type        = string
 }
 
