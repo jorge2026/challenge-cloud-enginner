@@ -28,7 +28,9 @@
 
 **Estado verificado:** el proyecto Atlas `challenge` contiene `Cluster01`, tipo Dedicated M10, proveedor GCP, región Atlas `CENTRAL_US` (Iowa / GCP `us-central1`), MongoDB 9.0.7 y no pausado. El acceso desde la integración Atlas fue exitoso.
 
-**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC `vpc002` de manlab01. El endpoint service y su URI todavía no están creados.
+**Estado actualizado:** el service attachment GCP de Atlas fue proporcionado: `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`.
+
+**Pendiente:** confirmar en Atlas que PSC port mapping está habilitado y aplicar Terraform para crear el endpoint consumidor en `vpc002`. La conexión debe alcanzar estado `ACCEPTED`; después se debe validar DNS privado y conexión desde GKE.
 
 ## 3. Región y topología
 
