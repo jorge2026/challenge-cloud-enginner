@@ -31,7 +31,7 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 | Entrada | GKE Gateway API, balanceador externo y certificado SSL administrado por Google |
 | Observabilidad | Cloud Logging, Managed Prometheus y Cloud Monitoring |
 
-La arquitectura utiliza una VPC nueva dentro de manlab02. No reutiliza ni modifica recursos de otros proyectos o Shared VPC. El proyecto host manlab03 queda fuera del alcance operativo de este repositorio.
+La arquitectura utiliza una VPC independiente creada dentro de manlab02. manlab02 está asociado como proyecto de servicio de Shared VPC con manlab03, pero Google Cloud permite redes VPC independientes en un proyecto de servicio; esas redes no se comparten con el host. Este reto usa únicamente la VPC independiente de manlab02 y no modifica redes, IAM ni recursos de manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
 
 ## Requisitos previos
 
@@ -40,7 +40,7 @@ La arquitectura utiliza una VPC nueva dentro de manlab02. No reutiliza ni modifi
 - Docker.
 - kubectl.
 - Acceso de escritura al fork y permisos para configurar variables de repositorio GitHub.
-- Cuenta MongoDB Atlas y un clúster GCP en una región compatible con el PSC elegido.
+- Cuenta MongoDB Atlas con el clúster existente Cluster01 (M10, GCP CENTRAL_US / Iowa, MongoDB 9.0.7) en el proyecto Atlas challenge. Su elegibilidad para PSC está confirmada por el tier M10; falta crear el endpoint service GCP con port mapping y conectar el consumer endpoint de manlab02.
 - Para HTTPS se utiliza un hostname generado con sslip.io a partir de la IP global reservada; no se requiere comprar un dominio propio. La emisión del certificado administrado debe verificarse después de asociarlo al Gateway.
 
 ## 1. Validación local
