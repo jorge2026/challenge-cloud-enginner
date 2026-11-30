@@ -1,0 +1,200 @@
+# Runbook — quotes-api
+
+> **Estado:** borrador operativo previo al despliegue. Completar URL, IP, links de consola, dashboard, alerta y resultados reales después de provisionar. No usar este documento como evidencia de que el servicio ya está desplegado.
+
+## 1. Resumen del servicio
+
+- **Servicio:** quotes-api
+- **Responsable:** Jorge Rodriguez
+- **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
+- **Rama de despliegue:** feature/kambista-platform
+- **URL pública:** pendiente de Gateway, certificado y DNS.
+- **Proyecto:** manlab02
+- **Región:** us-central1
+- **Clúster:** kambista-gke-autopilot
+- **Namespace:** quotes
+- **On-call del reto:** responsable del repositorio.
+
+## 2. Arquitectura
+
+Ver [arquitectura.md](./arquitectura.md). Es un diseño objetivo hasta que se actualice con recursos desplegados.
+
+## 3. Objetivos operativos iniciales
+
+| Señal | Objetivo inicial | Fuente |
+|---|---|---|
+| Disponibilidad | 99% mensual como objetivo de ejercicio | Health check HTTPS |
+| Latencia p95 | Menor a 500 ms como objetivo inicial | Métrica de balanceador/API disponible |
+| Errores 5xx | Menor a 1% | Logs/telemetría de Gateway y Nginx |
+| Reinicios de contenedor | Investigar más de 2 en 5 minutos | Cloud Monitoring |
+
+Estos objetivos son metas iniciales del reto, no SLOs medidos ni garantizados.
+
+## 4. Accesos y herramientas
+
+~~~bash
+gcloud config set project manlab02
+
+gcloud container clusters get-credentials kambista-gke-autopilot \
+  --region us-central1 \
+  --project manlab02
+~~~
+
+Verificar contexto antes de operar:
+
+~~~bash
+gcloud config get-value project
+kubectl config current-context
+kubectl get namespaces
+~~~
+
+No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab02 y al clúster del challenge.
+
+## 5. Estado del servicio
+
+~~~bash
+kubectl get pods,svc,ingress -A
+kubectl get gateway,httproute -n quotes
+kubectl get hpa -n quotes
+kubectl get events -n quotes --sort-by=.lastTimestamp
+~~~
+
+El reto solicita la captura de pods, services e ingress. Esta implementación utiliza Gateway API; por eso también se debe capturar Gateway y HTTPRoute.
+
+## 6. Despliegue normal
+
+1. Revisar que el push a feature/kambista-platform active GitHub Actions.
+2. Confirmar que DEPLOY_ENABLED esté en true solo cuando la infraestructura esté lista.
+3. El workflow construye la imagen, publica sha-<commit> y latest, y aplica k8s/base.
+4. Verificar rollout:
+
+~~~bash
+kubectl rollout status deployment/quotes-api -n quotes --timeout=300s
+kubectl rollout status deployment/nginx -n quotes --timeout=300s
+kubectl get pods -n quotes -o wide
+~~~
+
+5. Ejecutar smoke tests contra la URL HTTPS real:
+
+~~~bash
+curl --fail --show-error https://<URL_PUBLICA>/health
+curl --fail --show-error https://<URL_PUBLICA>/quotes
+~~~
+
+## 7. Rollback
+
+~~~bash
+kubectl rollout history deployment/quotes-api -n quotes
+kubectl rollout undo deployment/quotes-api -n quotes
+kubectl rollout status deployment/quotes-api -n quotes --timeout=300s
+~~~
+
+Si el cambio de aplicación incluyó una modificación incompatible del esquema MongoDB, detener el rollback automático y revisar compatibilidad de datos.
+
+## 8. Troubleshooting
+
+### 8.1. API no está Ready
+
+~~~bash
+kubectl get pods -n quotes
+kubectl describe pods -n quotes -l app.kubernetes.io/name=quotes-api
+kubectl logs -n quotes -l app.kubernetes.io/name=quotes-api --tail=200
+kubectl logs -n quotes -l app.kubernetes.io/name=quotes-api --previous --tail=200
+~~~
+
+Verificar SecretProviderClass, permisos de Workload Identity, montaje CSI y conectividad PSC/DNS.
+
+### 8.2. Nginx devuelve 502/503
+
+~~~bash
+kubectl get endpoints -n quotes quotes-api
+kubectl logs -n quotes deployment/nginx --tail=200
+kubectl describe service quotes-api -n quotes
+~~~
+
+Confirmar que el Service selecciona los Pods Ready y que Nginx apunta a quotes-api:3000.
+
+### 8.3. Gateway no recibe tráfico
+
+~~~bash
+kubectl describe gateway quotes-gateway -n quotes
+kubectl describe httproute quotes-route -n quotes
+kubectl get gateway -n quotes -o yaml
+~~~
+
+Revisar condiciones Accepted/Programmed, IP asignada, estado de certificado, hostname y DNS.
+
+### 8.4. HPA no escala
+
+~~~bash
+kubectl describe hpa quotes-api -n quotes
+kubectl get hpa quotes-api -n quotes
+kubectl top pods -n quotes
+~~~
+
+Verificar requests de CPU en Deployment y disponibilidad de métricas.
+
+### 8.5. Pipeline falla
+
+- Revisar el log de GitHub Actions.
+- Confirmar que el push corresponde a la rama permitida por WIF.
+- Confirmar que WIF_PROVIDER y WIF_SERVICE_ACCOUNT coinciden con los outputs de Terraform.
+- Verificar Artifact Registry writer y permisos de GKE.
+- No crear ni descargar claves JSON para resolver errores de autenticación.
+
+## 9. MongoDB y persistencia
+
+La base objetivo es MongoDB Atlas mediante PSC. No hay StatefulSet/PVC MongoDB en este diseño.
+
+Verificar:
+- Clúster Atlas activo en GCP y región compatible.
+- Endpoint PSC aceptado y conectado.
+- DNS privado resuelve al endpoint privado esperado.
+- La API puede leer quotes y crear una cotización.
+- Los backups y la retención de Atlas están habilitados según el plan contratado.
+
+No registrar ni imprimir MONGO_URI en logs o terminal.
+
+## 10. Secretos
+
+El secreto quotes-api-mongo-uri vive en Secret Manager y se monta mediante el add-on GKE CSI. Para rotarlo:
+
+1. Crear/rotar credenciales MongoDB en Atlas.
+2. Actualizar una nueva versión del secreto usando un archivo seguro.
+3. Reiniciar los Pods para que consuman la versión nueva, si el mecanismo de actualización no refresca el archivo en el tiempo esperado.
+4. Validar /health y /quotes.
+5. Revocar la credencial anterior después de confirmar el servicio.
+
+## 11. Observabilidad y alertas
+
+Dashboard propuesto: Kambista quotes-api — GKE.
+Métricas: CPU, memoria y reinicios de contenedores.
+Alerta: reinicios repetidos de contenedores en namespace quotes.
+
+Completar los links reales y probar el canal de notificación después del despliegue. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
+
+## 12. Backups y restore
+
+- **Motor:** MongoDB Atlas.
+- **Política de backup:** pendiente de verificar en el proyecto y plan Atlas.
+- **Retención:** pendiente.
+- **Restore test:** pendiente de ejecutar y documentar.
+- **Procedimiento:** seguir el mecanismo de restore soportado por el plan Atlas contratado; registrar fecha, cluster y resultado sin exponer credenciales.
+
+## 13. Costos y apagado
+
+Los costos de GKE Autopilot regional, Gateway/Load Balancer, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
+
+No destruir recursos antes de que Kambista confirme la recepción de la entrega y finalice la ventana de revisión de 48 horas. Después, revisar un plan de destrucción y eliminar solo recursos del challenge.
+
+## 14. Evidencias de entrega
+
+Seguir [evidencia/README.md](./evidencia/README.md). Registrar la hora de apertura del PR y verificar disponibilidad continua durante al menos 48 horas.
+
+## 15. Contactos y escalamiento
+
+- Responsable del reto: responsable del repositorio.
+- Soporte GCP: https://cloud.google.com/support
+- Soporte MongoDB Atlas: https://www.mongodb.com/support
+
+**Última actualización:** borrador previo al despliegue.
