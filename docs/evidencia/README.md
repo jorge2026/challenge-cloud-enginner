@@ -1,143 +1,69 @@
-# Evidencias — Cloud Platform
+# Evidencias de entrega
 
-Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crear capturas ficticias ni marcar una evidencia como completada hasta obtenerla del entorno real.
+Carpeta de evidencias para ENTREGABLES.md. Solo se marca como completado lo que está verificado. Las capturas deben corresponder al entorno real.
 
-## Checklist oficial
+## Estado
 
-- [ ] URL pública o IP del servicio desplegado y funcionando.
-- [ ] Mantener el servicio disponible durante al menos 48 horas después de abrir el PR.
-- [ ] Captura del endpoint privado GCP en Atlas y del PSC forwarding rule aceptado en manlab01 (evidencia técnica adicional).
-- [ ] Captura de `kubectl get pods,svc,ingress -A` mostrando los recursos en estado esperado.
-- [ ] Captura adicional de `kubectl get gateway,httproute -n quotes`, porque la solución usa Gateway API en lugar de Ingress.
-- [ ] Captura del pipeline de GitHub Actions en verde.
-- [x] Captura y salida de Artifact Registry con una imagen de quotes-api.
-- [ ] Captura del dashboard de Cloud Monitoring con métricas.
-- [ ] Captura o export de la política de alerta configurada.
-- [ ] Salida real de `curl https://<URL_PUBLICA>/health`.
-- [ ] Salida real de `curl https://<URL_PUBLICA>/quotes`.
+| Requisito | Estado | Evidencia |
+|---|---|---|
+| URL pública funcionando | Verificado | https://136.69.79.233.sslip.io |
+| Servicio disponible 48 h después del PR | Pendiente | PR aún no abierto |
+| Pods, Services e Ingress | Salida generada localmente; captura por subir | 01-kubernetes.txt / 01-kubernetes.png |
+| Gateway y HTTPRoute | Salida generada localmente; captura por subir | 02-gateway.txt / 02-gateway-https.png |
+| GitHub Actions en verde | Verificado; captura por subir | Workflow 146 |
+| Artifact Registry | Captura existente | 04-artifact-registry.webp |
+| Cloud Monitoring | Configurado; captura por subir | 05-cloud-monitoring.png |
+| Alerta | Configurada; captura por subir | 06-alert-policy.png |
+| GET /health | HTTP 200; MongoDB connected | 07-health.txt |
+| GET /quotes | HTTP 200; count=0, items=[] | 08-quotes.txt |
 
-## Evidencia recibida: Docker y Artifact Registry
+## Estado técnico adicional
 
-### 04 — Artifact Registry (evidencia oficial)
+- Gateway quotes-gateway: PROGRAMMED=True.
+- Certificado cert002: ACTIVE.
+- GKE: 2 réplicas de quotes-api y 2 de nginx Running en la última validación.
+- Imagen desplegada: us-central1-docker.pkg.dev/manlab01/registry002/quotes-api:sha-c1d969816cf5ed27417dda5214dd49217e978c3b.
+- MongoDB Atlas: conexión confirmada por /health.
+- PSC: GCP ACCEPTED y Atlas AVAILABLE.
+- Cloud Armor armor002: GCPBackendPolicy/backend-security-002 con Attached=True.
+- Ejecución GitHub Actions 146: Success. [Ver ejecución](https://github.com/jorge2026/challenge-cloud-enginner/actions/runs/46394422657).
 
-![Artifact Registry — repositorio registry002 con la imagen quotes-api](04-artifact-registry.webp)
+## Capturas que faltan subir
 
-La captura muestra Google Cloud Artifact Registry, proyecto `manlab01`, ubicación `us-central1`, repositorio Docker `registry002` y la imagen `quotes-api` listada.
+Guardar en esta carpeta:
 
-**Salida de Artifact Registry compartida el 30/11/2026:**
+- 01-kubernetes.png — kubectl get pods,svc,ingress -A.
+- 02-gateway-https.png — Gateway PROGRAMMED y certificado ACTIVE.
+- 03-github-actions.png — ejecución 146 en verde.
+- 05-cloud-monitoring.png — dashboard con métricas visibles.
+- 06-alert-policy.png — política habilitada y condición.
+- 09-cloud-armor.png — política armor002 y Attached=True (bonus).
+- 10-psc-atlas.png — endpoint Atlas AVAILABLE y PSC GCP ACCEPTED (evidencia adicional).
 
-| Campo | Valor |
-|---|---|
-| Imagen | `us-central1-docker.pkg.dev/manlab01/registry002/quotes-api` |
-| Digest | `sha256:98a456209033b72c22fc2dd3705b647571c8995ff44c782151bbed56e8a40943` |
-| Tag | `manual-20261130035024` |
-| Creada / actualizada | `2026-11-30T03:50:43` |
-| Tamaño reportado | `52,051,086 bytes` (aprox. 49.6 MiB) |
+La captura de Artifact Registry existente muestra una imagen anterior. Actualizarla si se quiere mostrar el tag SHA publicado por GitHub Actions.
 
-Este registro confirma la publicación de esa versión en Artifact Registry. La verificación de que GKE ejecuta exactamente ese digest debe hacerse por separado con `kubectl get pods -n quotes -o jsonpath=...` o inspeccionando el campo `imageID` de los Pods.
+## Pruebas funcionales
 
-### Evidencia complementaria — Docker Desktop
+La última prueba GET /quotes devolvió una lista vacía. El endpoint POST /quotes está implementado, pero falta probar la creación de un registro sintético antes de afirmar que el contrato completo GET/POST fue validado.
 
-![Docker Desktop — imagen local construida para el registro de GCP](04b-docker-desktop-local-image.webp)
+No usar cotizaciones reales para una prueba. Identificar el registro como dato de prueba y retirarlo después mediante un procedimiento autorizado.
 
-Esta captura es complementaria: muestra una imagen local con etiqueta `manual-20261130035024` y tamaño aproximado de 149.05 MB. No sustituye la evidencia oficial del repositorio remoto de Artifact Registry. El tamaño local y el tamaño reportado por el registro pueden diferir por la representación/compresión de las capas.
+## Registro de disponibilidad de 48 horas
 
-## Estado observado de HTTPS — 30/11/2026
+El FAQ exige mantener el servicio disponible durante al menos 48 horas después de abrir el PR. El periodo todavía no comenzó.
 
-Se recibió la siguiente salida real de `gcloud compute ssl-certificates describe cert002 --global --project=manlab01`:
-
-- Certificado: `cert002`
-- Dominio: `136.69.79.233.sslip.io`
-- Estado del certificado: `PROVISIONING`
-- Estado del dominio: `FAILED_NOT_VISIBLE`
-
-**HTTPS todavía no está completado.** Google no ha podido verificar que el hostname sea visible y apunte al frontend del balanceador. No marcar la evidencia HTTPS como completada ni iniciar la ventana de disponibilidad de 48 horas hasta que el certificado esté `ACTIVE`, el Gateway esté `PROGRAMMED` y las pruebas HTTPS funcionen.
-
-### Diagnóstico requerido
-
-El módulo Terraform `terraform/modules/public-edge` deriva el hostname desde la IP global reservada y crea `cert002` para ese hostname. El manifiesto `k8s/base/gateway.yaml` asigna al Gateway la dirección nombrada `ip002` y enlaza el certificado precompartido `cert002`. Deben coincidir la IP reservada, el hostname, la resolución DNS y la IP frontal del balanceador.
-
-Ejecutar desde la raíz del repositorio:
-
-~~~bash
-IP="$(terraform -chdir=terraform output -raw gateway_public_ip)"
-HOST="$(terraform -chdir=terraform output -raw gateway_hostname)"
-printf 'IP reservada: %s\\nHostname: %s\\n' "$IP" "$HOST"
-
-dig +short "$HOST" A @8.8.8.8
-gcloud compute addresses describe ip002 --global --project=manlab01 \\
-  --format="yaml(address,status)"
-
-gcloud compute forwarding-rules list --global --project=manlab01 \\
-  --filter="IPAddress=$IP" \\
-  --format="table(name,IPAddress,IPProtocol,portRange,target)"
-
-kubectl get gateway quotes-gateway -n quotes -o yaml
-kubectl describe gateway quotes-gateway -n quotes
-
-gcloud compute ssl-certificates describe cert002 --global --project=manlab01 \\
-  --format="yaml(managed.status,managed.domainStatus)"
-~~~
-
-Criterios para revisar el resultado:
-
-1. `HOST` debe ser exactamente el dominio configurado en `cert002`.
-2. La consulta DNS A de `HOST` debe devolver la misma `IP` reservada en Terraform.
-3. El forwarding rule global del Gateway debe usar esa misma IP.
-4. El Gateway debe reportar condiciones saludables y `Programmed=True`.
-5. Después de corregir cualquier discrepancia, esperar la reconciliación del balanceador y volver a consultar el certificado. No borrar ni recrear recursos a ciegas.
-
-## Comandos para capturas
-
-~~~bash
-kubectl get pods,svc,ingress -A
-kubectl get gateway,httproute -n quotes
-kubectl get hpa -n quotes
-~~~
-
-~~~bash
-terraform -chdir=terraform output -raw gateway_public_ip
-terraform -chdir=terraform output -raw gateway_hostname
-kubectl describe gateway quotes-gateway -n quotes
-gcloud compute ssl-certificates describe cert002 --global --project=manlab01
-~~~
-
-~~~bash
-PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
-curl --fail --show-error "$PUBLIC_URL/health"
-curl --fail --show-error "$PUBLIC_URL/quotes"
-~~~
-
-~~~bash
-gcloud artifacts docker images list \\
-  us-central1-docker.pkg.dev/manlab01/registry002 \\
-  --include-tags
-~~~
-
-## Registro de disponibilidad 48 horas
-
-Completar después de abrir el PR y de verificar que el servicio público funciona:
+Completar al abrir el PR:
 
 - PR:
-- URL pública:
 - Fecha/hora de apertura (UTC):
 - Fecha/hora de fin de ventana (UTC):
-- Verificación inicial:
-- Verificación intermedia:
-- Verificación final:
-- Incidentes durante la ventana:
+- Comprobación inicial:
+- Comprobación intermedia:
+- Comprobación final:
+- Incidentes:
 
-No abrir el PR de entrega antes de que la URL pública y las evidencias principales estén listas. No destruir recursos hasta que termine la ventana de revisión y la limpieza sea autorizada.
+No destruir los recursos durante la revisión. La limpieza se realiza después de completar la ventana y recibir confirmación.
 
-## Convención de nombres de evidencias
+## Salidas de terminal
 
-- 01-kubernetes.png
-- 02-gateway-https.png
-- 03-github-actions.png
-- 04-artifact-registry.webp
-- 04b-docker-desktop-local-image.webp (complementaria)
-- 05-cloud-monitoring.png
-- 06-alert-policy.png
-- 07-health.txt
-- 08-quotes.txt
-- 09-availability-48h.md
+Los archivos TXT generados localmente con tee deben agregarse a Git antes de abrir el PR. Revisar que no incluyan secretos, tokens ni datos sensibles.

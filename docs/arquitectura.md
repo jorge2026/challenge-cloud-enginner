@@ -1,67 +1,77 @@
-# Arquitectura — Cloud Platform
+# Arquitectura desplegada
 
-**Estado:** infraestructura principal GCP desplegada; conexión PSC GCP↔Atlas aceptada. El despliegue de aplicación, DNS/URI privada y pruebas desde GKE aún están pendientes.
+**Estado:** servicio operativo en GCP. Validación realizada el 30/11/2026.
+
+- URL: https://136.69.79.233.sslip.io
+- Proyecto: manlab01
+- Región: us-central1
+- VPC/subred: vpc002 / subnet002
+- Clúster: GKE Autopilot regional gke002
+- Namespace: quotes
 
 ~~~mermaid
 flowchart TB
-    client["Internet / clientes"]
-    gha["GitHub Actions<br/>OIDC + Workload Identity Federation"]
-    ar["Artifact Registry<br/>registry002 / quotes-api:sha-commit"]
-    subgraph gcp["Google Cloud — manlab01 / us-central1"]
-      subgraph vpc["VPC vpc002 / subnet002"]
-        nat["Cloud Router router002 + Cloud NAT nat002<br/>egress de nodos privados"]
-        subgraph gke["GKE Autopilot gke002 — nodos privados"]
-          nginx["Nginx Deployment<br/>reverse proxy"]
-          api["quotes-api Deployment<br/>2 réplicas mínimas + HPA"]
-          nginx --> api
-        end
-        psc["PSC consumer endpoint psc002-endpoint<br/>10.40.0.2 · ACCEPTED"]
+  client["Internet / clientes"]
+  subgraph gcp["Google Cloud · manlab01 · us-central1"]
+    ip["IP global 136.69.79.233<br/>sslip.io · cert002 ACTIVE"]
+    gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP → HTTPS"]
+    armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi / XSS"]
+    subgraph vpc["VPC vpc002 · subnet002"]
+      subgraph gke["GKE Autopilot gke002 · nodos privados"]
+        nginx["NGINX · 2 réplicas<br/>reverse proxy"]
+        api["quotes-api · 2 réplicas<br/>Node.js / Express"]
+        nginx --> api
       end
-      gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP redirect → HTTPS"]
-      armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi + XSS"]
-      gw --> armor --> nginx
-      ip["IP global ip002 + certificado cert002<br/>hostname dinámico sslip.io"]
-      sm["Secret Manager secret002<br/>MongoDB URI"]
-      mon["Cloud Logging + Cloud Monitoring<br/>Managed Prometheus, dashboard y alerta"]
+      psc["PSC consumidor<br/>psc002-endpoint · 10.40.0.2"]
     end
-    atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>endpoint group psc002-endpoint · AVAILABLE"]
+    sm["Secret Manager<br/>secret002 · montaje CSI"]
+    ar["Artifact Registry<br/>registry002"]
+    mon["Cloud Monitoring<br/>CPU · memoria · reinicios<br/>dashboard y alerta"]
+  end
+  atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US · M10"]
+  gha["GitHub Actions<br/>OIDC + Workload Identity Federation"]
 
-    client --> gw
-    ip -.-> gw
-    gha -->|"build / push"| ar
-    gha -->|"deploy vía kubectl"| gke
-    ar -->|"pull de imagen"| api
-    api -->|"lectura CSI / Workload Identity"| sm
-    api --> psc --> atlas
-    api -.-> mon
-    nginx -.-> mon
-    nat -.->|"egress general; no es el camino PSC"| gke
+  client --> ip --> gw --> nginx
+  armor -. "política aplicada al backend nginx" .-> nginx
+  api --> psc --> atlas
+  sm -. "URI montada como archivo" .-> api
+  gha -->|"build y push"| ar
+  ar -->|"pull de imagen"| api
+  gha -->|"kubectl apply"| gke
+  api -.-> mon
+  nginx -.-> mon
 ~~~
 
-## Componentes y flujos
+## Flujo de solicitudes
 
-1. **Entrada pública:** GKE Gateway API con la clase `gke-l7-global-external-managed` crea el balanceador externo. Cloud Armor `armor002` se adjunta al backend Service `nginx` mediante `GCPBackendPolicy` y aplica reglas OWASP CRS 4.22 para SQLi y XSS a sensibilidad 1. Es una política global de backend; la facturación y el nivel de servicio dependen de la configuración de Cloud Armor de la cuenta. Terraform reserva la IP global `ip002` y el certificado SSL administrado `cert002`. El hostname se deriva de la IP usando sslip.io. El certificado debe llegar a ACTIVE y el Gateway a PROGRAMMED antes de declarar HTTPS operativo.
-2. **Redirección:** el listener HTTP/80 usa una HTTPRoute con RequestRedirect hacia HTTPS.
-3. **Proxy:** Nginx recibe el tráfico HTTPS ya terminado en el Gateway y lo reenvía al Service interno quotes-api, conservando Host, X-Forwarded-For y X-Forwarded-Proto.
-4. **API:** Node.js/Express se ejecuta en GKE Autopilot con dos réplicas mínimas, probes, límites de recursos y HPA.
-5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. El clúster existente Cluster01 es Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7. La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en `vpc002` y el service attachment generado por Atlas. El endpoint consumidor `psc002-endpoint` (`10.40.0.2`) está desplegado en `vpc002`; GCP reporta PSC `ACCEPTED` y Atlas reporta el endpoint group/interface `AVAILABLE`. Falta obtener la URI SRV privada de Atlas, configurar Secret Manager y validar DNS/conectividad desde GKE.
-6. **Secretos:** Secret Manager guarda el URI. El GKE Secret Manager add-on lo monta como archivo mediante SecretProviderClass; no se guarda el valor en Git ni en un Kubernetes Secret.
-7. **Entrega:** GitHub Actions usa OIDC y Workload Identity Federation para publicar la imagen en `registry002` y aplicar Kustomize en GKE.
-8. **Operación:** Cloud Logging recoge logs de GKE; Managed Prometheus y Cloud Monitoring proporcionan métricas, dashboard y alerta.
+1. El cliente accede a la IP pública mediante HTTPS. El certificado administrado por Google está ACTIVE y el Gateway reporta PROGRAMMED=True.
+2. El balanceador externo redirige HTTP a HTTPS y envía el tráfico al backend NGINX.
+3. Cloud Armor está asociado al backend service de NGINX mediante GCPBackendPolicy. La política WAF se evalúa en la infraestructura de Google antes de reenviar la solicitud al backend.
+4. NGINX reenvía las solicitudes al Service interno quotes-api.
+5. La API lee el URI privado desde Secret Manager mediante el CSI de GKE y se conecta a Atlas por PSC.
+6. GitHub Actions construye la imagen, la publica en Artifact Registry y despliega los manifiestos en GKE usando Workload Identity Federation.
+7. Cloud Monitoring recibe métricas de CPU, memoria y reinicios de contenedores.
 
-## Límites de red y seguridad
+## Estado comprobado
 
-- Todos los recursos nuevos se crean en `manlab01`.
-- La VPC nueva `vpc002` será independiente en `us-central1`. La VPC preexistente `vpc001`, sus subredes, rutas, router, peering y direcciones IP en uso quedan fuera del alcance y no se modificarán.
-- Los nodos GKE son privados. El endpoint de control plane permanece público en la configuración actual y debe protegerse con IAM y controles de acceso.
-- Cloud NAT da egreso general a nodos privados. El tráfico hacia Atlas debe usar PSC y DNS privado, no NAT.
-- Cloud Armor utiliza una política global de backend; las reglas WAF SQLi y XSS se aplican en el backend del Gateway. Revisar logs y falsos positivos después de habilitar tráfico real.
-- No se almacenan claves JSON ni credenciales MongoDB en el repositorio.
+| Componente | Estado |
+|---|---|
+| Gateway quotes-gateway | PROGRAMMED=True |
+| Certificado cert002 | ACTIVE |
+| URL HTTPS | Responde |
+| quotes-api | 2/2 réplicas Running en la última validación |
+| NGINX | 2/2 réplicas Running en la última validación |
+| MongoDB en /health | connected |
+| PSC GCP | ACCEPTED |
+| Endpoint Atlas | AVAILABLE |
+| Cloud Armor GCPBackendPolicy | Attached=True |
+| GitHub Actions | Ejecución 146: Success |
 
-## Validaciones pendientes para completar el as-built
+## Seguridad y límites
 
-- Sustituir “pendiente” por el hostname/IP y estado reales.
-- Endpoint service Atlas GCP y service attachment verificados; interfaz `AVAILABLE` y GCP PSC `ACCEPTED`.
-- Verificar estado ACTIVE del certificado SSL y PROGRAMMED del Gateway.
-- Confirmar la configuración de DNS privado de Atlas.
-- Actualizar el diagrama solo con recursos desplegados y verificados.
+- Los nodos de GKE usan IP privada. El endpoint del plano de control está habilitado públicamente y se controla con IAM.
+- El URI de MongoDB no se guarda en Git ni en manifiestos Kubernetes.
+- Cloud Armor bloquea coincidencias de las reglas WAF SQLi/XSS con HTTP 403; sensibilidad 1. La prueba de bloqueo y el análisis de falsos positivos deben adjuntarse como evidencia antes de afirmar efectividad frente a ataques.
+- No se configuraron rate limiting, protección avanzada de bots ni Adaptive Protection.
+- La VPC preexistente vpc001 no se modifica.
+- MongoDB Atlas es externo a Terraform; su ciclo de vida y backups se gestionan por separado.

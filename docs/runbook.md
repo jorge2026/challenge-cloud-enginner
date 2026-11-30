@@ -1,106 +1,134 @@
 # Runbook — quotes-api
 
-> **Estado:** borrador operativo previo al despliegue. Completar IP, hostname, links de consola, dashboard, alerta y resultados reales después de provisionar. No usar este documento como evidencia de que el servicio ya está desplegado.
+## 1. Datos del servicio
 
-## 1. Resumen del servicio
+| Dato | Valor |
+|---|---|
+| URL | https://136.69.79.233.sslip.io |
+| Proyecto GCP | manlab01 |
+| Región | us-central1 |
+| VPC / subnet | vpc002 / subnet002 |
+| Clúster | gke002 |
+| Namespace | quotes |
+| API | quotes-api |
+| Proxy | nginx |
+| Base de datos | MongoDB Atlas Cluster01 por PSC |
 
-- **Servicio:** quotes-api
-- **Responsable:** responsable del repositorio
-- **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
-- **Rama de despliegue:** feature/kambista-platform
-- **URL pública:** obtener de terraform output -raw gateway_hostname; usar prefijo https:// después de validar el certificado.
-- **Proyecto:** manlab01
-- **Región:** us-central1
-- **VPC:** vpc002
-- **Subnet:** subnet002
-- **Clúster:** gke002
-- **Namespace:** quotes
-- **On-call:** responsable del repositorio.
-
-## 2. Arquitectura
-
-Ver [arquitectura.md](./arquitectura.md). Es un diseño objetivo hasta que se actualice con recursos desplegados.
-
-## 3. Objetivos operativos iniciales
-
-| Señal | Objetivo inicial | Fuente |
-|---|---|---|
-| Disponibilidad | 99% mensual como objetivo de ejercicio | Health check HTTPS |
-| Latencia p95 | Menor a 500 ms como objetivo inicial | Métrica de balanceador/API disponible |
-| Errores 5xx | Menor a 1% | Logs/telemetría de Gateway y Nginx |
-| Reinicios de contenedor | Investigar más de 2 en 5 minutos | Cloud Monitoring |
-
-Estos objetivos son metas iniciales, no SLOs medidos ni garantizados.
-
-## 4. Accesos y herramientas
+## 2. Acceso y contexto
 
 ~~~bash
 gcloud config set project manlab01
+gcloud container clusters get-credentials gke002 --region=us-central1 --project=manlab01
 
-gcloud container clusters get-credentials gke002 \
-  --region us-central1 \
-  --project manlab01
-~~~
-
-Verificar contexto antes de operar:
-
-~~~bash
 gcloud config get-value project
 kubectl config current-context
-kubectl get namespaces
 ~~~
 
-Obtener hostname e IP del Gateway:
+Confirmar el proyecto y clúster antes de ejecutar cambios.
 
-~~~bash
-terraform -chdir=terraform output -raw gateway_public_ip
-terraform -chdir=terraform output -raw gateway_hostname
-~~~
-
-No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab01 y al clúster gke002.
-
-## 5. Estado del servicio
+## 3. Verificación de estado
 
 ~~~bash
 kubectl get pods,svc,ingress -A
 kubectl get gateway,httproute -n quotes
 kubectl get hpa -n quotes
+kubectl rollout status deployment/quotes-api -n quotes --timeout=300s
+kubectl rollout status deployment/nginx -n quotes --timeout=300s
+
+curl -i https://136.69.79.233.sslip.io/health
+curl -i https://136.69.79.233.sslip.io/quotes
+~~~
+
+Resultado esperado: Gateway PROGRAMMED=True, certificado cert002 ACTIVE, Pods Ready y /health HTTP 200 con MongoDB connected.
+
+## 4. Despliegue
+
+El flujo normal se ejecuta desde GitHub Actions al hacer push a feature/kambista-platform o mediante workflow_dispatch. El workflow:
+
+1. Valida Terraform y sintaxis Node.js.
+2. Construye la imagen.
+3. Se autentica en GCP con Workload Identity Federation.
+4. Publica la imagen en Artifact Registry con tag sha-<commit>.
+5. Aplica k8s/base.
+6. Espera el rollout de quotes-api y nginx.
+7. Ejecuta pruebas HTTPS de /health y /quotes.
+
+Variables del repositorio:
+- DEPLOY_ENABLED=true
+- PUBLIC_URL=https://136.69.79.233.sslip.io
+
+No usar claves JSON de Service Accounts.
+
+## 5. Diagnóstico
+
+### API no está Ready
+
+~~~bash
+kubectl get pods -n quotes
+kubectl describe pods -n quotes -l app.kubernetes.io/name=quotes-api
+kubectl logs -n quotes deployment/quotes-api --tail=200
+kubectl logs -n quotes deployment/quotes-api --previous --tail=200
 kubectl get events -n quotes --sort-by=.lastTimestamp
 ~~~
 
-El entregable solicita la captura de Pods, Services e Ingress. Esta implementación utiliza Gateway API; por eso también se debe capturar Gateway y HTTPRoute.
+Revisar SecretProviderClass, montaje CSI, permisos de Workload Identity, DNS/PSC y conexión Atlas. No imprimir MONGO_URI.
 
-## 6. Despliegue normal
-
-1. Revisar que el push a la rama configurada active GitHub Actions.
-2. Confirmar que DEPLOY_ENABLED esté en true solo cuando la infraestructura esté lista.
-3. El workflow construye la imagen, publica sha-<commit> y latest, y aplica k8s/base.
-4. Verificar rollout:
+### NGINX devuelve 502/503
 
 ~~~bash
-kubectl rollout status deployment/quotes-api -n quotes --timeout=300s
-kubectl rollout status deployment/nginx -n quotes --timeout=300s
-kubectl get pods -n quotes -o wide
+kubectl get endpoints -n quotes nginx quotes-api
+kubectl logs -n quotes deployment/nginx --tail=200
+kubectl describe service quotes-api -n quotes
 ~~~
 
-5. Verificar Gateway y certificado:
+Confirmar que quotes-api tenga endpoints Ready y que NGINX apunte al Service quotes-api:3000.
+
+### Gateway o HTTPS falla
 
 ~~~bash
 kubectl describe gateway quotes-gateway -n quotes
+kubectl describe httproute quotes-route -n quotes
 gcloud compute ssl-certificates describe cert002 --global --project=manlab01
 ~~~
 
-Esperar a que el Gateway esté PROGRAMMED y el certificado ACTIVE. No publicar la URL HTTPS antes de confirmar ambos estados.
+Verificar PROGRAMMED=True, certificado ACTIVE, IP y hostname.
 
-6. Ejecutar smoke tests:
+## 6. MongoDB y secretos
+
+La API usa Secret Manager secret002, montado en /var/run/secrets/mongodb/MONGO_URI mediante CSI.
+
+Para rotar:
+1. Crear o rotar el usuario de aplicación en Atlas.
+2. Subir una nueva versión del secreto desde un archivo local protegido.
+3. Esperar la actualización del montaje o reiniciar el Deployment si es necesario.
+4. Confirmar /health con mongo=connected.
+5. Revocar la credencial anterior cuando la nueva esté validada.
+
+No incluir URI ni contraseña en Git, YAML, logs o argumentos de comandos.
+
+## 7. Cloud Armor
+
+Política: armor002. Backend objetivo: Service nginx. Recurso: GCPBackendPolicy/backend-security-002.
 
 ~~~bash
-PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
-curl --fail --show-error "$PUBLIC_URL/health"
-curl --fail --show-error "$PUBLIC_URL/quotes"
+gcloud compute security-policies describe armor002 --global --project=manlab01
+kubectl get gcpbackendpolicy backend-security-002 -n quotes -o yaml
 ~~~
 
-## 7. Rollback
+Estado verificado: Attached=True. Reglas WAF SQLi/XSS CRS 4.22, sensibilidad 1, deny(403). Revisar logs y falsos positivos. Rate limiting y protección avanzada de bots no están configurados.
+
+## 8. Monitoring y alertas
+
+Dashboard: quotes-api — GKE. Métricas: CPU, memoria y reinicios.  
+Alerta: más de dos reinicios de contenedor en cinco minutos.  
+Canal: email-alerts002.
+
+- [Dashboard de Cloud Monitoring](https://console.cloud.google.com/monitoring/dashboards?project=manlab01)
+- [Políticas de alerta](https://console.cloud.google.com/monitoring/alerting/policies?project=manlab01)
+
+Revisar las métricas y el estado de la política. La entrega del correo debe probarse por separado.
+
+## 9. Rollback
 
 ~~~bash
 kubectl rollout history deployment/quotes-api -n quotes
@@ -108,131 +136,25 @@ kubectl rollout undo deployment/quotes-api -n quotes
 kubectl rollout status deployment/quotes-api -n quotes --timeout=300s
 ~~~
 
-Si el cambio de aplicación incluyó una modificación incompatible del esquema MongoDB, detener el rollback automático y revisar compatibilidad de datos.
+Si hubo cambios incompatibles en el esquema de MongoDB, revisar compatibilidad antes de revertir.
 
-## 8. Troubleshooting
+## 10. Backups y recuperación
 
-### 8.1. API no está Ready
+MongoDB es administrado por Atlas. La política de backup, retención y prueba de restauración deben confirmarse en el plan contratado. No afirmar que existe una restauración probada hasta documentarla.
 
-~~~bash
-kubectl get pods -n quotes
-kubectl describe pods -n quotes -l app.kubernetes.io/name=quotes-api
-kubectl logs -n quotes -l app.kubernetes.io/name=quotes-api --tail=200
-kubectl logs -n quotes -l app.kubernetes.io/name=quotes-api --previous --tail=200
-~~~
+## 11. Costos y apagado
 
-Verificar SecretProviderClass, permisos de Workload Identity, montaje CSI y conectividad PSC/DNS.
-
-### 8.2. Nginx devuelve 502/503
+No destruir durante la revisión ni antes de completar las 48 horas posteriores a la apertura del PR. Después, obtener autorización y revisar el plan:
 
 ~~~bash
-kubectl get endpoints -n quotes quotes-api
-kubectl logs -n quotes deployment/nginx --tail=200
-kubectl describe service quotes-api -n quotes
+terraform -chdir=terraform plan -destroy -var-file=terraform.tfvars -var="cluster_deletion_protection=false" -out=destroy.tfplan
+terraform -chdir=terraform show destroy.tfplan
 ~~~
 
-Confirmar que el Service selecciona los Pods Ready y que Nginx apunta a quotes-api:3000.
-
-### 8.3. Gateway no recibe tráfico o HTTPS no está activo
+Aplicar solo si el plan afecta los recursos de este entorno:
 
 ~~~bash
-kubectl describe gateway quotes-gateway -n quotes
-kubectl describe httproute quotes-route -n quotes
-kubectl describe httproute quotes-http-redirect -n quotes
-kubectl get gateway -n quotes -o yaml
-gcloud compute ssl-certificates describe cert002 --global --project=manlab01
+terraform -chdir=terraform apply destroy.tfplan
 ~~~
 
-Revisar condiciones Accepted/Programmed, IP asignada, estado ACTIVE del certificado, hostname sslip.io y redirección HTTP→HTTPS.
-
-### 8.4. HPA no escala
-
-~~~bash
-kubectl describe hpa quotes-api -n quotes
-kubectl get hpa quotes-api -n quotes
-kubectl top pods -n quotes
-~~~
-
-Verificar requests de CPU en Deployment y disponibilidad de métricas.
-
-### 8.5. Pipeline falla
-
-- Revisar el log de GitHub Actions.
-- Confirmar que el push corresponde a la rama permitida por WIF.
-- Confirmar que WIF_PROVIDER y WIF_SERVICE_ACCOUNT coinciden con los outputs de Terraform.
-- Verificar Artifact Registry writer y permisos de GKE.
-- No crear ni descargar claves JSON para resolver errores de autenticación.
-
-## 9. MongoDB y persistencia
-
-La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
-
-El service attachment GCP de Atlas es `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`. La interfaz consumidora ya está registrada en Atlas: endpoint service ID `6b0d1e01bddb1091308a82e5`, endpoint group `psc002-endpoint`, IP `10.40.0.2`, estado Atlas `AVAILABLE`. GCP forwarding rule `psc002-endpoint` reporta PSC `ACCEPTED` (connection ID `142106629610405890`).
-
-Verificar:
-- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (estado `IDLE` en la última inspección).
-- Service attachment Atlas coincide con el endpoint service de región `CENTRAL_US`.
-- Interfaz Atlas `AVAILABLE` y conexión GCP PSC `ACCEPTED` (connection ID `142106629610405890`).
-- DNS privado resuelve al endpoint privado esperado.
-- La API puede leer quotes y crear una cotización.
-- Los backups y la retención de Atlas están habilitados según el plan contratado.
-
-No registrar ni imprimir MONGO_URI en logs o terminal.
-
-## 10. Secretos
-
-El secreto `secret002` vive en Secret Manager y se monta mediante el add-on GKE CSI. Para rotarlo:
-
-1. Crear/rotar credenciales MongoDB en Atlas.
-2. Actualizar una nueva versión del secreto usando un archivo seguro.
-3. Reiniciar los Pods para que consuman la versión nueva, si el mecanismo de actualización no refresca el archivo en el tiempo esperado.
-4. Validar /health y /quotes.
-5. Revocar la credencial anterior después de confirmar el servicio.
-
-## 11. Observabilidad y alertas
-
-Dashboard: quotes-api — GKE.  
-Métricas: CPU, memoria y reinicios de contenedores.  
-Alerta: más de dos reinicios de contenedores en cinco minutos en namespace `quotes`.  
-Canal de correo: `email-alerts002`, creado por Terraform y asociado a la política. El destinatario se define localmente en `notification_email` dentro de `terraform.tfvars`, que no se versiona.
-
-Después del despliegue, verificar el canal en Cloud Monitoring, completar la verificación de correo si Google la solicita y probar la recepción. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
-
-## 12. Cloud Armor
-
-Terraform crea la política global `armor002` con reglas WAF OWASP CRS 4.22 para SQLi y XSS. El manifiesto `k8s/base/backend-security-policy.yaml` aplica `GCPBackendPolicy/backend-security-002` al Service `nginx`.
-
-Verificar asociación:
-
-~~~bash
-kubectl describe gcpbackendpolicy backend-security-002 -n quotes
-gcloud compute security-policies describe armor002 --project=manlab01
-~~~
-
-No considerar el backend protegido hasta confirmar que la política está adjunta y revisar los logs de solicitudes bloqueadas/permitidas.
-
-## 13. Backups y restore
-
-- **Motor:** MongoDB Atlas.
-- **Política de backup:** pendiente de verificar en el proyecto y plan Atlas.
-- **Retención:** pendiente.
-- **Restore test:** pendiente de ejecutar y documentar.
-- **Procedimiento:** seguir el mecanismo de restore soportado por el plan Atlas contratado; registrar fecha, cluster y resultado sin exponer credenciales.
-
-## 14. Costos y apagado
-
-Los costos de GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
-
-No destruir recursos antes de completar la ventana de revisión de 48 horas y obtener autorización. El clúster GKE tiene deletion_protection=true por defecto. Para un teardown autorizado, generar y revisar el plan con -var="cluster_deletion_protection=false"; aplicar únicamente si el plan afecta solo recursos administrados por este estado.
-
-## 15. Evidencias de entrega
-
-Seguir [evidencia/README.md](./evidencia/README.md). Registrar la hora de apertura del PR y verificar disponibilidad continua durante al menos 48 horas.
-
-## 16. Contactos y escalamiento
-
-- Responsable: responsable del repositorio.
-- Soporte GCP: https://cloud.google.com/support
-- Soporte MongoDB Atlas: https://www.mongodb.com/support
-
-**Última actualización:** borrador previo al despliegue.
+Atlas no está administrado por este estado de Terraform; revisar su endpoint y clúster por separado.
