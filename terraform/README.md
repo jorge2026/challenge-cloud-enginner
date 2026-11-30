@@ -4,16 +4,17 @@ Terraform root configuration for the dedicated challenge environment. This repos
 
 ## Current scope
 
-The root module composes four modules:
+The root module composes five modules:
 
-- `networking`: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router, Cloud NAT, and a reserved internal address for the MongoDB Atlas PSC consumer endpoint. The PSC forwarding rule remains disabled until Atlas supplies its GCP service attachment URI.
-- `gke-autopilot`: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on.
-- `artifact-registry`: regional private Docker repository for `quotes-api`, with writer access scoped to the CI service account.
-- `identity-security`: Secret Manager secret metadata and workload access, GitHub OIDC Workload Identity Federation, and a restricted GitHub deployer service account.
+- networking: dedicated custom-mode VPC, regional subnet, secondary ranges for Pods and Services, Private Google Access, Cloud Router, Cloud NAT, and a reserved internal address for the MongoDB Atlas PSC consumer endpoint. The PSC forwarding rule remains disabled until Atlas supplies its GCP service attachment URI.
+- gke-autopilot: regional GKE Autopilot cluster, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on.
+- artifact-registry: regional private Docker repository for quotes-api, with writer access scoped to the CI service account.
+- identity-security: Secret Manager secret metadata and workload access, GitHub OIDC Workload Identity Federation, and a restricted GitHub deployer service account.
+- monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, plus an alert policy for repeated restarts in the quotes namespace.
 
 ## Repository layout
 
-```text
+~~~text
 terraform/
 ├── versions.tf
 ├── providers.tf
@@ -25,50 +26,55 @@ terraform/
     ├── networking/
     ├── gke-autopilot/
     ├── artifact-registry/
-    └── identity-security/
-```
+    ├── identity-security/
+    └── monitoring/
+~~~
 
 ## Required inputs and CIDR approval
 
-The three subnet CIDRs and the GKE control-plane /28 are required inputs. Values in `terraform.tfvars.example` are provisional examples only.
+The three subnet CIDRs and the GKE control-plane /28 are required inputs. Values in terraform.tfvars.example are provisional examples only.
 
-Before creating `terraform.tfvars`, verify non-overlap with corporate networks, VPN/Interconnect routes, peered VPCs, other connected environments and MongoDB Atlas network ranges. The GKE control-plane range must also be unique and valid as a /28.
+Before creating terraform.tfvars, approve the addressing for the new standalone VPC and confirm that no peering or hybrid connectivity will introduce overlapping routes. The GKE control-plane range must be a unique valid /28.
 
-Do not use the example ranges until approved. Never commit `terraform.tfvars`.
+Do not use the example ranges until approved. Never commit terraform.tfvars.
 
 ## Secret Manager and GKE workload identity
 
-Terraform creates the Secret Manager secret container `quotes-api-mongo-uri`, but intentionally does not create a secret version or store the MongoDB URI in state.
+Terraform creates the Secret Manager secret container quotes-api-mongo-uri, but intentionally does not create a secret version or store the MongoDB URI in state.
 
-The GKE Secret Manager add-on is enabled. The Kubernetes ServiceAccount `quotes/quotes-api` uses Workload Identity Federation for GKE and receives `roles/secretmanager.secretAccessor` on this one secret only. The `SecretProviderClass` mounts the `latest` version as a read-only file at `/var/run/secrets/mongodb/MONGO_URI`. The Node.js API reads the URI from that file using `MONGO_URI_FILE`.
+The GKE Secret Manager add-on is enabled. The Kubernetes ServiceAccount quotes/quotes-api uses GKE Workload Identity and receives roles/secretmanager.secretAccessor on this one secret only. The SecretProviderClass mounts the latest version as a read-only file at /var/run/secrets/mongodb/MONGO_URI. The Node.js API reads the URI from this file using MONGO_URI_FILE.
 
-After infrastructure is provisioned, an authorized operator must add the MongoDB URI as a Secret Manager version using a protected local file or secure secret-injection process. Do not put the URI in Terraform variables, GitHub repository files, shell command arguments, or Kubernetes manifests.
-
-The managed GKE Secret Manager add-on mounts secrets as files; it does not synchronize them to native Kubernetes Secret objects. This design avoids duplicating the database URI in Kubernetes Secret data.
+After infrastructure is provisioned, an authorized operator must add the MongoDB URI as a Secret Manager version using a protected local file. Do not put the URI in Terraform variables, GitHub repository files, shell command arguments, or Kubernetes manifests.
 
 ## GitHub Actions federation
 
-The `identity-security` module creates a Workload Identity Pool and OIDC provider that trust only:
+The identity-security module creates a Workload Identity Pool and OIDC provider that trust only:
 
-- Repository: `jorge2026/challenge-cloud-enginner`
-- Owner immutable ID: `106209826`
-- Branch: `feature/kambista-platform`
+- Repository: jorge2026/challenge-cloud-enginner
+- Owner immutable ID: 106209826
+- Branch: feature/kambista-platform
 
-The GitHub deployer service account receives `roles/container.developer` at project scope and `roles/artifactregistry.writer` only on the challenge Docker repository. No service-account key is created. A GitHub Actions workflow and its repository variables are a separate next step; the trust configuration alone does not execute CI/CD.
+The GitHub deployer service account receives roles/container.developer at project scope and roles/artifactregistry.writer only on the challenge Docker repository. No service-account key is created.
+
+The workflow in .github/workflows/deploy.yml validates and builds the app on pushes to the configured branch. Publishing and deployment are gated by the repository variable DEPLOY_ENABLED=true. Set this variable only after infrastructure, WIF, Secret Manager, PSC and GKE are ready. Set PUBLIC_URL to the verified HTTPS URL to enable the public smoke test.
 
 ## Network and GKE design
 
-- GKE Autopilot is regional in `us-central1`.
+- GKE Autopilot is regional in us-central1.
 - Worker nodes use private IP addresses; the Kubernetes control-plane endpoint remains reachable through its public endpoint. Restrict administrative access through IAM and authorized access procedures before deployment.
-- Cloud NAT provides outbound connectivity for private workloads. It is a billable resource and is independent of PSC; private Atlas traffic uses the PSC endpoint, not NAT.
-- Gateway API is enabled on the cluster. The Kubernetes GatewayClass `gke-l7-global-external-managed` provisions the Google Cloud external Application Load Balancer; do not create a second independent load balancer in front of it.
-- Cloud Armor is a challenge bonus and should be attached to the GKE Gateway backend through the supported GKE policy resource if implemented.
-- MongoDB Atlas itself is not provisioned by Terraform. For the selected GCP `us-central1` Atlas deployment, first create/identify the Atlas cluster and configure its GCP private endpoint in Atlas. Atlas supplies the service attachment URI; pass that URI through `psc_service_attachment` only after confirming it belongs to the intended Atlas project, GCP region and endpoint. Terraform then creates the regional consumer forwarding rule in the challenge VPC using the reserved internal endpoint IP. The PSC endpoint and Atlas cluster must be in compatible regions. Do not use the AWS `us-east-1` service attachment for this GCP PSC design.
-- The reserved PSC endpoint address is created in the challenge subnet. The forwarding rule is conditional: with `psc_service_attachment = null`, Terraform reserves the internal address but does not create a PSC connection. DNS/private hostname configuration and Atlas connection-string validation remain separate follow-up tasks.
+- Cloud NAT provides outbound connectivity for private workloads. It is billable and independent of PSC; private Atlas traffic uses the PSC endpoint, not NAT.
+- Gateway API is enabled on the cluster. The Kubernetes GatewayClass gke-l7-global-external-managed provisions the Google Cloud external Application Load Balancer.
+- The current Gateway manifest is HTTP-only. HTTPS must be completed with a verified hostname and a Certificate Manager certificate map before the service is declared ready.
+- MongoDB Atlas itself is not provisioned by Terraform. The selected design requires an Atlas cluster in GCP us-central1 (or a compatible region) and a GCP PSC service attachment. An existing AWS us-east-1 Atlas deployment cannot supply the GCP service attachment for this design.
+- The reserved PSC endpoint address is created in the challenge subnet. The forwarding rule is conditional: with psc_service_attachment = null, Terraform does not create the PSC connection. DNS/private hostname configuration and Atlas connection-string validation remain separate tasks.
+
+## Monitoring
+
+The monitoring module provisions a Cloud Monitoring dashboard with CPU, memory and restart charts, plus an alert policy for repeated container restarts in namespace quotes. These resources do not produce workload time series until GKE workloads are deployed and emitting metrics. Configure a notification channel and verify delivery before calling alerting operational.
 
 ## Prerequisites
 
-- Terraform CLI compatible with `versions.tf`.
+- Terraform CLI compatible with versions.tf.
 - Google Cloud CLI authenticated with Application Default Credentials.
 - Permissions to create the declared resources.
 - Required Google APIs enabled, including Compute Engine, Kubernetes Engine, Artifact Registry, IAM, IAM Credentials, Secret Manager, Logging and Monitoring.
@@ -77,21 +83,19 @@ The GitHub deployer service account receives `roles/container.developer` at proj
 
 From this directory:
 
-```bash
+~~~bash
 terraform init -backend=false
 terraform fmt -check -recursive
 terraform validate
-```
+~~~
 
-These commands validate local configuration and provider schemas; they do not create cloud resources.
+From the repository root, render Kubernetes manifests:
 
-For Kubernetes manifests:
+~~~bash
+kubectl kustomize k8s/base
+~~~
 
-```bash
-kubectl kustomize ../k8s/base
-```
-
-This renders manifests locally and does not contact a cluster.
+These commands validate local configuration and render manifests; they do not create cloud resources.
 
 ## State management
 
@@ -99,11 +103,10 @@ A remote GCS backend is not configured yet. Local state must remain outside vers
 
 ## Cost and safety controls
 
-- Target project defaults to `manlab02`; verify it before every operation.
-- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, public IP resources, Artifact Registry storage, Secret Manager operations and logs can incur charges.
-- The USD 30 target is a design constraint, not a guaranteed cost estimate. A continuously running regional GKE + external Load Balancer + NAT may exceed it.
+- Target project defaults to manlab02; verify it before every operation.
+- Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, public IP resources, PSC, Artifact Registry storage, Secret Manager operations, dashboards, alerting and logs can incur charges.
+- The challenge mentions USD 300 in promotional credits for eligible new accounts. The internal FinOps document sets a more conservative USD 30 target for the challenge horizon. Confirm billing access, remaining credits and a cost estimate before provisioning.
 - No pre-existing resources are imported, modified or deleted.
-- Never run `terraform apply` or `terraform destroy` without explicit approval.
-- Review the complete plan, billing access and cost estimate before provisioning.
+- Never run terraform apply or terraform destroy without reviewing the complete plan and receiving explicit approval.
 
 This configuration is code only; it does not mean resources have been created.
