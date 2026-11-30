@@ -16,6 +16,7 @@ MongoDB is external to the cluster by design. The application receives its Mongo
 - CPU-based HorizontalPodAutoscaler (2–5 replicas, 70% target).
 - Nginx unprivileged Deployment with two replicas, ConfigMap-based reverse-proxy configuration, health endpoint and ClusterIP Service.
 - Gateway API Gateway and HTTPRoute for the GKE global external managed GatewayClass.
+- GCPBackendPolicy `backend-security-002` attaching Cloud Armor policy `armor002` to the `nginx` Service backend.
 - SecretProviderClass `quotes-api-secrets` for the GKE Secret Manager CSI integration.
 
 ## Image
@@ -42,7 +43,7 @@ Never commit the secret value or place it in Terraform variables, Kubernetes man
 
 ## Gateway and cost warning
 
-Applying `gateway.yaml` causes GKE Gateway to provision Google Cloud load-balancing resources and can incur charges. The manifest configures HTTP→HTTPS redirect and an HTTPS listener using the Google-managed certificate `cert002` and global static IP `ip002`. Wait until the Gateway is PROGRAMMED and the certificate is ACTIVE before publishing the URL.
+Applying `gateway.yaml` causes GKE Gateway to provision Google Cloud load-balancing resources and can incur charges. The manifest configures HTTP→HTTPS redirect and an HTTPS listener using the Google-managed certificate `cert002` and global static IP `ip002`. The separate `backend-security-policy.yaml` manifest attaches the Terraform-managed Cloud Armor policy `armor002` to the Nginx backend Service. Wait until the Gateway is PROGRAMMED and the certificate is ACTIVE before publishing the URL.
 
 ## Validation
 
