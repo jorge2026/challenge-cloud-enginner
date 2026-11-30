@@ -6,7 +6,7 @@ Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crea
 
 - [ ] URL pública o IP del servicio desplegado y funcionando.
 - [ ] Mantener el servicio disponible durante al menos 48 horas después de abrir el PR.
-- [ ] Captura del endpoint privado GCP en Atlas y del PSC forwarding rule aceptado en manlab02 (evidencia técnica adicional).
+- [ ] Captura del endpoint privado GCP en Atlas y del PSC forwarding rule aceptado en manlab01 (evidencia técnica adicional).
 - [ ] Captura de kubectl get pods,svc,ingress -A mostrando los recursos en estado esperado.
 - [ ] Captura adicional de kubectl get gateway,httproute -n quotes, porque la solución usa Gateway API en lugar de Ingress.
 - [ ] Captura del pipeline de GitHub Actions en verde.
@@ -28,7 +28,7 @@ kubectl get hpa -n quotes
 terraform -chdir=terraform output -raw gateway_public_ip
 terraform -chdir=terraform output -raw gateway_hostname
 kubectl describe gateway quotes-gateway -n quotes
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
 ~~~
 
 ~~~bash
@@ -38,7 +38,7 @@ curl --fail --show-error "$PUBLIC_URL/quotes"
 ~~~
 
 ~~~bash
-gcloud artifacts docker images list   us-central1-docker.pkg.dev/manlab02/kambista-challenge   --include-tags
+gcloud artifacts docker images list   us-central1-docker.pkg.dev/manlab01/kambista-challenge   --include-tags
 ~~~
 
 ## Registro de disponibilidad 48 horas
