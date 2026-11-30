@@ -20,7 +20,7 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 | Capa | Tecnología |
 |---|---|
 | Cloud | Google Cloud Platform |
-| Proyecto | manlab02 |
+| Proyecto | manlab01 |
 | Región | us-central1 |
 | Red | VPC dedicada, subnet y Cloud NAT |
 | Kubernetes | GKE Autopilot regional, nodos privados |
@@ -33,16 +33,16 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 | Entrada | GKE Gateway API, balanceador externo y certificado SSL administrado por Google |
 | Observabilidad | Cloud Logging, Managed Prometheus y Cloud Monitoring |
 
-La arquitectura utiliza una VPC independiente creada dentro de manlab02. manlab02 está asociado como proyecto de servicio de Shared VPC con manlab03, pero Google Cloud permite redes VPC independientes en un proyecto de servicio; esas redes no se comparten con el host. Este reto usa únicamente la VPC independiente de manlab02 y no modifica redes, IAM ni recursos de manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
+La arquitectura utilizará una VPC custom-mode independiente nueva en manlab01, región us-central1. El proyecto ya contiene la VPC existente vpc001 en us-east1, con subredes 10.37.0.0/24, 10.37.2.0/24 y 10.37.3.0/24, además del rango reservado 10.37.1.0/24. El challenge no reutilizará ni modificará esa VPC, sus subredes, rutas, Cloud Router ni direcciones IP. Antes de aprobar los CIDR propuestos y aplicar Terraform, se completará la inspección de peerings, Cloud Router/NAT y conectividad híbrida.
 
 ## Requisitos previos
 
-- gcloud CLI autenticado con una identidad autorizada en manlab02.
+- gcloud CLI autenticado con una identidad autorizada en manlab01.
 - Terraform CLI compatible con terraform/versions.tf.
 - Docker.
 - kubectl.
 - Acceso de escritura al fork y permisos para configurar variables de repositorio GitHub.
-- Cuenta MongoDB Atlas con el clúster existente Cluster01 (M10, GCP CENTRAL_US / Iowa, MongoDB 9.0.7) en el proyecto Atlas challenge. Su elegibilidad para PSC está confirmada por el tier M10; falta crear el endpoint service GCP con port mapping y conectar el consumer endpoint de manlab02.
+- Cuenta MongoDB Atlas con el clúster existente Cluster01 (M10, GCP CENTRAL_US / Iowa, MongoDB 9.0.7) en el proyecto Atlas challenge. Su elegibilidad para PSC está confirmada por el tier M10; falta crear el endpoint service GCP con port mapping y conectar el consumer endpoint de manlab01.
 - Para HTTPS se utiliza un hostname generado con sslip.io a partir de la IP global reservada; no se requiere comprar un dominio propio. La emisión del certificado administrado debe verificarse después de asociarlo al Gateway.
 
 ## 1. Validación local
@@ -50,7 +50,7 @@ La arquitectura utiliza una VPC independiente creada dentro de manlab02. manlab0
 Desde la raíz del repositorio:
 
 ~~~bash
-gcloud config set project manlab02
+gcloud config set project manlab01
 gcloud config get-value project
 
 terraform -chdir=terraform init -backend=false
@@ -76,7 +76,7 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 
 Edita terraform/terraform.tfvars con los CIDR aprobados y el service attachment de Atlas cuando exista. El archivo está excluido de Git y nunca debe subirse.
 
-Verifica que el proyecto objetivo sea manlab02:
+Verifica que el proyecto objetivo sea manlab01:
 
 ~~~bash
 terraform -chdir=terraform plan -var-file=terraform.tfvars
@@ -115,7 +115,7 @@ Después de desplegar Terraform y crear el clúster Atlas y el endpoint PSC:
 3. Carga el URI privado en Secret Manager usando un archivo local protegido; no lo pases como argumento ni lo escribas en el repositorio.
 
 ~~~bash
-gcloud secrets versions add quotes-api-mongo-uri   --project=manlab02   --data-file=/ruta/segura/mongo-uri.txt
+gcloud secrets versions add quotes-api-mongo-uri   --project=manlab01   --data-file=/ruta/segura/mongo-uri.txt
 ~~~
 
 El archivo debe contener únicamente el URI de conexión y mantenerse fuera del repositorio. El manifiesto SecretProviderClass lee la versión latest como archivo para la API.
@@ -138,7 +138,7 @@ El workflow publica las etiquetas sha-<commit> y latest en Artifact Registry y a
 ## 6. Acceso al clúster y verificación
 
 ~~~bash
-gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab02
+gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab01
 
 kubectl get pods,svc,ingress -A
 kubectl get gateway,httproute -n quotes
