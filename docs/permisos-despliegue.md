@@ -2,7 +2,7 @@
 
 ## Verified project access
 
-The active account used for this deployment is `jorge.rodriguez@manantial.pe`.
+The active account used for this deployment is `jorge.rodriguez@gmail.com`.
 
 Verified on 2026-11-29:
 
