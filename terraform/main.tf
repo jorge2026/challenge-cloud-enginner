@@ -69,3 +69,49 @@ module "public_edge" {
 
   project_id = var.project_id
 }
+
+data "google_project" "billing" {
+  project_id = var.project_id
+}
+
+resource "google_billing_budget" "project" {
+  count    = var.enable_project_budget ? 1 : 0
+  provider = google.billing
+
+  billing_account = var.billing_account_id
+  display_name    = "budget002"
+
+  budget_filter {
+    projects = ["projects/${data.google_project.billing.number}"]
+  }
+
+  amount {
+    specified_amount {
+      currency_code = var.billing_currency_code
+      units         = var.monthly_budget_amount_units
+    }
+  }
+
+  threshold_rules {
+    threshold_percent = 0.5
+  }
+
+  threshold_rules {
+    threshold_percent = 0.8
+  }
+
+  threshold_rules {
+    threshold_percent = 0.9
+  }
+
+  threshold_rules {
+    threshold_percent = 1.0
+  }
+
+  all_updates_rule {
+    monitoring_notification_channels = [
+      module.monitoring.notification_channel_name
+    ]
+    disable_default_iam_recipients = true
+  }
+}
