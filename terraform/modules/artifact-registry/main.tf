@@ -2,13 +2,13 @@ resource "google_artifact_registry_repository" "this" {
   project       = var.project_id
   location      = var.region
   repository_id = var.repository_id
-  description   = "Docker images for the Kambista Cloud Engineer challenge."
+  description   = "Docker images for the quotes-api application."
   format        = "DOCKER"
 
   labels = {
-    application = "kambista-challenge"
+    application = "quotes-api"
     managed_by  = "terraform"
-    environment = "challenge"
+    environment = "dev"
   }
 }
 
