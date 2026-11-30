@@ -14,3 +14,9 @@ variable "certificate_name" {
   type        = string
   default     = "cert002"
 }
+
+variable "cloud_armor_policy_name" {
+  description = "Global Cloud Armor backend security policy name."
+  type        = string
+  default     = "armor002"
+}
