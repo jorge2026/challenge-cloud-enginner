@@ -26,14 +26,6 @@ module "gke_autopilot" {
   depends_on = [module.networking]
 }
 
-module "artifact_registry" {
-  source = "./modules/artifact-registry"
-
-  project_id                           = var.project_id
-  region                               = var.region
-  github_actions_service_account_email = module.identity_security.github_actions_service_account_email
-}
-
 module "identity_security" {
   source = "./modules/identity-security"
 
@@ -45,4 +37,21 @@ module "identity_security" {
   github_repository          = var.github_repository
   github_repository_owner_id = var.github_repository_owner_id
   github_branch              = var.github_branch
+}
+
+module "artifact_registry" {
+  source = "./modules/artifact-registry"
+
+  project_id                           = var.project_id
+  region                               = var.region
+  github_actions_service_account_email = module.identity_security.github_actions_service_account_email
+}
+
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  project_id           = var.project_id
+  kubernetes_namespace = "quotes"
+
+  depends_on = [module.gke_autopilot]
 }
