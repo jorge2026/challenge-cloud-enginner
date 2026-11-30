@@ -2,7 +2,9 @@
 
 **Proyecto:** `manlab02`  
 **Región:** `us-central1`  
-**Estado:** propuesta; no desplegada.
+**Estado:** propuesta lista para validación final; no desplegada.
+
+manlab02 está asociado a manlab03 como proyecto de servicio de Shared VPC. Se usará una VPC independiente definida en manlab02, no una subred compartida. Google Cloud permite redes independientes en proyectos de servicio y estas no se comparten con el host. No se modifica manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
 
 ## Objetivo
 
@@ -15,9 +17,10 @@ Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar re
 | VPC subnet primaria | `10.40.0.0/20` | Provisional |
 | GKE Pods secondary range | `10.48.0.0/18` | Provisional |
 | GKE Services secondary range | `10.44.0.0/20` | Provisional |
+| GKE control plane | `172.16.0.0/28` | Provisional |
 | PSC endpoint | IP interna reservada dentro de la subred primaria | Por definir |
 
-Estos rangos no están aprobados para despliegue. Antes de adoptarlos hay que comprobar solapamientos con redes corporativas, VPN/Interconnect, VPC compartidas, redes del proveedor y los requisitos concretos de PSC de Atlas.
+Los cuatro rangos propuestos no se solapan entre sí. El inventario consultado en manlab02 no mostró VPC, subredes, rutas, peerings, VPN ni Interconnect existentes. Antes del apply, confirmar que no se conectará esta VPC con rangos corporativos/híbridos que se solapen. PSC no establece VPC peering con la red productora de Atlas; se usa un endpoint consumidor en la subred del challenge.
 
 ## Componentes de red previstos
 
@@ -28,7 +31,7 @@ Estos rangos no están aprobados para despliegue. Antes de adoptarlos hay que co
 - Reglas de firewall de mínimo privilegio.
 - Endpoint PSC consumidor para MongoDB Atlas, condicionado a compatibilidad regional y plan contratado.
 - Cloud DNS privado para resolver el hostname privado de Atlas.
-- Cloud NAT solo si se demuestra necesidad de egreso público general; no participa en el camino de Atlas por PSC.
+- Cloud NAT da egreso general a nodos privados si lo requieren; no participa en el camino de Atlas por PSC.
 
 ## Topología de tráfico
 
