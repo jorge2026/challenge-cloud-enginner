@@ -30,8 +30,8 @@ Implementación del reto Cloud Engineer. El objetivo es desplegar quotes-api en 
 | Secretos | Secret Manager + GKE Secret Manager add-on |
 | Imágenes | Artifact Registry |
 | CI/CD | GitHub Actions + Workload Identity Federation |
-| Entrada | GKE Gateway API, balanceador externo y certificado SSL administrado por Google |
-| Observabilidad | Cloud Logging, Managed Prometheus y Cloud Monitoring |
+| Entrada y WAF | GKE Gateway API, balanceador externo, certificado SSL administrado por Google y Cloud Armor `armor002` (OWASP CRS 4.22 SQLi/XSS) |
+| Observabilidad | Cloud Logging, Managed Prometheus, dashboard y alerta de Cloud Monitoring con correo `jrn.01@outlook.com` |
 
 ## Convención de nombres
 
@@ -110,7 +110,7 @@ Después de aprobar el plan y el presupuesto:
 terraform -chdir=terraform apply -var-file=terraform.tfvars
 ~~~
 
-Terraform crea `vpc002`, `subnet002`, `router002`, `nat002`, GKE `gke002`, Artifact Registry `registry002`, identidades, `secret002`, recursos de Cloud Monitoring, IP global `ip002` y certificado `cert002`.
+Terraform crea `vpc002`, `subnet002`, `router002`, `nat002`, GKE `gke002`, Artifact Registry `registry002`, identidades, `secret002`, dashboard y alerta de Cloud Monitoring, canal de correo `email-alerts002`, IP global `ip002`, certificado `cert002` y política Cloud Armor `armor002`.
 
 MongoDB Atlas no es creado por Terraform. El endpoint service y su service attachment deben configurarse en Atlas y verificarse antes de habilitar el forwarding rule PSC.
 
