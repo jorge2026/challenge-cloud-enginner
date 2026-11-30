@@ -11,6 +11,7 @@ resources:
   - nginx-configmap.yaml
   - nginx-deployment.yaml
   - nginx-service.yaml
+  - backend-security-policy.yaml
   - gateway.yaml
 
 images:
