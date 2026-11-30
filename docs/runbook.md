@@ -9,7 +9,7 @@
 - **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
 - **Rama de despliegue:** feature/kambista-platform
 - **URL pública:** obtener de terraform output -raw gateway_hostname; prefijo https:// después de validar el certificado.
-- **Proyecto:** manlab02
+- **Proyecto:** manlab01
 - **Región:** us-central1
 - **Clúster:** kambista-gke-autopilot
 - **Namespace:** quotes
@@ -33,9 +33,9 @@ Estos objetivos son metas iniciales del reto, no SLOs medidos ni garantizados.
 ## 4. Accesos y herramientas
 
 ~~~bash
-gcloud config set project manlab02
+gcloud config set project manlab01
 
-gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab02
+gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab01
 ~~~
 
 Verificar contexto antes de operar:
@@ -53,7 +53,7 @@ terraform -chdir=terraform output -raw gateway_public_ip
 terraform -chdir=terraform output -raw gateway_hostname
 ~~~
 
-No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab02 y al clúster del challenge.
+No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab01 y al clúster del challenge.
 
 ## 5. Estado del servicio
 
@@ -83,7 +83,7 @@ kubectl get pods -n quotes -o wide
 
 ~~~bash
 kubectl describe gateway quotes-gateway -n quotes
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
 ~~~
 
 Esperar a que el Gateway esté PROGRAMMED y el certificado ACTIVE. No publicar la URL HTTPS antes de confirmar ambos estados.
@@ -136,7 +136,7 @@ kubectl describe gateway quotes-gateway -n quotes
 kubectl describe httproute quotes-route -n quotes
 kubectl describe httproute quotes-http-redirect -n quotes
 kubectl get gateway -n quotes -o yaml
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
 ~~~
 
 Revisar condiciones Accepted/Programmed, IP asignada, estado ACTIVE del certificado, hostname sslip.io y redirección HTTP→HTTPS.
@@ -163,7 +163,7 @@ Verificar requests de CPU en Deployment y disponibilidad de métricas.
 
 La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
 
-El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC independiente de `manlab02` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
+El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC independiente de `manlab01` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
 
 Verificar:
 - Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado).
