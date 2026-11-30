@@ -18,7 +18,7 @@
 | MongoDB Atlas por PSC | Conectado |
 | Gateway y certificado HTTPS | PROGRAMMED / ACTIVE |
 | Artifact Registry | Imagen publicada |
-| GitHub Actions | Ejecución 146: Success |
+| GitHub Actions | Ejecución 147: Success |
 | Cloud Monitoring y alerta | Configurados |
 | Cloud Armor | Asociado: Attached=True |
 | PR y ventana de disponibilidad de 48 h | Pendientes |
@@ -41,6 +41,7 @@ Diagrama: [docs/arquitectura.md](docs/arquitectura.md)
 Decisiones: [docs/decisiones.md](docs/decisiones.md)  
 Runbook: [docs/runbook.md](docs/runbook.md)  
 Evidencias: [docs/evidencia/README.md](docs/evidencia/README.md)  
+Recolección de evidencias: [scripts/collect-evidence.sh](scripts/collect-evidence.sh)  
 Terraform: [terraform/README.md](terraform/README.md)  
 Conexión Atlas PSC: [docs/atlas-psc.md](docs/atlas-psc.md)  
 Enunciado original: [CHALLENGE.md](CHALLENGE.md)  
@@ -63,6 +64,8 @@ Preguntas frecuentes: [docs/FAQ.md](docs/FAQ.md)
 
 La VPC preexistente vpc001 no se modifica.
 
+Configuración NGINX versionada: [k8s/base/nginx.conf](k8s/base/nginx.conf).
+
 ## Despliegue desde cero
 
 ### Requisitos
@@ -81,7 +84,7 @@ gcloud config set project manlab01
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 ~~~
 
-Completar terraform.tfvars con los CIDR aprobados, el identificador del proyecto y el service attachment GCP entregado por Atlas. No subir terraform.tfvars al repositorio.
+Completar terraform.tfvars con los CIDR aprobados, el identificador del proyecto, el service attachment GCP entregado por Atlas y el correo que recibirá alertas de Monitoring. No subir terraform.tfvars al repositorio.
 
 ~~~bash
 terraform -chdir=terraform init

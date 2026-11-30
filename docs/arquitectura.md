@@ -65,7 +65,7 @@ flowchart TB
 | PSC GCP | ACCEPTED |
 | Endpoint Atlas | AVAILABLE |
 | Cloud Armor GCPBackendPolicy | Attached=True |
-| GitHub Actions | Ejecución 146: Success |
+| GitHub Actions | Ejecución 147: Success |
 
 ## Seguridad y límites
 

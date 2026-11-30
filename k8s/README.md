@@ -14,7 +14,7 @@ MongoDB is external to the cluster by design. The application receives its Mongo
 - `quotes-api` Deployment with two replicas, rolling update, resource requests/limits, security context, startup/readiness/liveness probes and zone topology spreading.
 - `quotes-api` ClusterIP Service.
 - CPU-based HorizontalPodAutoscaler (2–5 replicas, 70% target).
-- Nginx unprivileged Deployment with two replicas, ConfigMap-based reverse-proxy configuration, health endpoint and ClusterIP Service.
+- Nginx unprivileged Deployment with two replicas, NGINX configuration from the versioned file `k8s/base/nginx.conf`, generated into a ConfigMap by Kustomize, health endpoint and ClusterIP Service.
 - Gateway API Gateway and HTTPRoute for the GKE global external managed GatewayClass.
 - GCPBackendPolicy `backend-security-002` attaching Cloud Armor policy `armor002` to the `nginx` Service backend.
 - SecretProviderClass `quotes-api-secrets` for the GKE Secret Manager CSI integration.
