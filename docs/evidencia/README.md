@@ -6,6 +6,7 @@ Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crea
 
 - [ ] URL pública o IP del servicio desplegado y funcionando.
 - [ ] Mantener el servicio disponible durante al menos 48 horas después de abrir el PR.
+- [ ] Captura del endpoint privado GCP en Atlas y del PSC forwarding rule aceptado en manlab02 (evidencia técnica adicional).
 - [ ] Captura de kubectl get pods,svc,ingress -A mostrando los recursos en estado esperado.
 - [ ] Captura adicional de kubectl get gateway,httproute -n quotes, porque la solución usa Gateway API en lugar de Ingress.
 - [ ] Captura del pipeline de GitHub Actions en verde.
