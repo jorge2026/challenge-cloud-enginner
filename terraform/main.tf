@@ -58,6 +58,7 @@ module "monitoring" {
 
   project_id           = var.project_id
   kubernetes_namespace = "quotes"
+  notification_email   = var.notification_email
 
   depends_on = [module.gke_autopilot]
 }
