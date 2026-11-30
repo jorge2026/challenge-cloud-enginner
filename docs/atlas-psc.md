@@ -28,19 +28,17 @@ Official references:
 - https://www.mongodb.com/docs/atlas/security-cluster-private-endpoint/
 - https://www.mongodb.com/docs/atlas/security-manage-private-endpoint/
 
-## 1. Create the Atlas endpoint service
+## 1. Atlas endpoint service supplied
 
-In Atlas, select project `challenge` and cluster `Cluster01`.
+The Atlas GCP service attachment URI has been provided:
 
-1. Open **Database & Network Access**.
-2. Open **Private Endpoint** → **Dedicated Cluster**.
-3. Add a private endpoint and choose **Google Cloud**.
-4. Select region **CENTRAL_US**.
-5. Enable **PSC port mapping** / `portMappingEnabled=true`.
-6. Create the endpoint service.
-7. The service attachment URI has been supplied and is recorded above. Verify that PSC port mapping is enabled for this Atlas endpoint; do not create a duplicate endpoint service.
+```text
+projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4
+```
 
-Do not create an AWS PrivateLink endpoint. Do not disable or replace the existing cluster.
+In Atlas project `challenge` and cluster `Cluster01`, verify that this endpoint service was created in **GCP / CENTRAL_US** with **PSC port mapping enabled** (`portMappingEnabled=true`). The URI alone does not prove that port mapping is enabled.
+
+Do not create a duplicate Atlas endpoint service. Do not create an AWS PrivateLink endpoint, and do not disable or replace the existing cluster.
 
 ## 2. Configure Terraform inputs
 
