@@ -16,7 +16,7 @@
 - La moneda de la cuenta de facturación todavía no se ha podido verificar porque el usuario no tiene permisos sobre la cuenta de facturación.
 - No convertir ni cargar S/ 450 como USD. Confirmar primero la moneda en Billing.
 - Destinatario solicitado para alertas: `jrn.01@outlook.com`.
-- Presupuesto de proyecto para `manlab01`, con alertas objetivo al 50%, 80%, 90% y 100%, pendiente de crear cuando se confirme la moneda y el acceso a Billing Budgets.
+- Presupuesto de proyecto para `manlab01`, con alertas objetivo al 50%, 80%, 90% y 100%, pendiente de crear cuando se confirme la moneda y el acceso a Billing Budgets. El usuario recibió `PERMISSION_DENIED` al consultar la cuenta de facturación; `roles/owner` del proyecto no concede automáticamente permisos de Billing.
 - La arquitectura incluye GKE Autopilot regional, Load Balancer/Gateway, Cloud Armor, Artifact Registry, PSC y MongoDB Atlas. Cotizar el costo completo antes de habilitar operación continua.
 - Evaluar costos de logging, direcciones IP, balanceador, Cloud NAT, PSC, Cloud Armor, almacenamiento de imágenes y egreso.
 
@@ -26,6 +26,7 @@
 - Se adjunta al Service `nginx` del Gateway GKE mediante el manifiesto `k8s/base/backend-security-policy.yaml` y el recurso `GCPBackendPolicy/backend-security-002`.
 - Incluye reglas WAF OWASP CRS 4.22 para SQL injection y XSS con sensibilidad 1; las coincidencias se rechazan con HTTP 403.
 - No se habilitan Adaptive Protection, bot management ni funciones avanzadas adicionales.
+- Cloud Monitoring tiene definido un canal de correo `email-alerts002` para `jrn.01@outlook.com`, asociado a la alerta de reinicios. Este canal es independiente de las alertas del presupuesto de facturación.
 - Cloud Armor genera cargos según el modelo de precios aplicable, políticas/reglas y volumen de solicitudes. Revisar los precios vigentes y el gasto real antes de producción.
 - Revisar logs y falsos positivos después de habilitar tráfico real. No asumir que la política está protegiendo el backend hasta verificar `GCPBackendPolicy` con condición `Attached=True`.
 
