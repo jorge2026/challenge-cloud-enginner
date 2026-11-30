@@ -4,7 +4,7 @@ This directory contains Kubernetes workload definitions. These files are source 
 
 ## Workload topology
 
-`Gateway (GKE Gateway API) → Nginx Service → Nginx Deployment → quotes-api Service → quotes-api Deployment → MongoDB Atlas`
+`Gateway (GKE Gateway API) → Cloud Armor policy → Nginx Service → Nginx Deployment → quotes-api Service → quotes-api Deployment → MongoDB Atlas`
 
 MongoDB is external to the cluster by design. The application receives its MongoDB URI from Google Secret Manager through the GKE Secret Manager add-on and a SecretProviderClass. The CSI volume mounts the secret as a read-only file at `/var/run/secrets/mongodb/MONGO_URI`. No Kubernetes Secret containing the URI is created by these manifests.
 
@@ -55,5 +55,7 @@ kubectl apply --dry-run=client -k k8s/base
 ~~~
 
 A client-side dry run does not prove that the target GKE cluster supports the GatewayClass or has all required APIs enabled. Validate against the target cluster before applying.
+
+After deployment, verify that `GCPBackendPolicy/backend-security-002` reports `Attached=True`; the policy must exist in GCP before this manifest is applied.
 
 No resources have been deployed by adding these manifests.
