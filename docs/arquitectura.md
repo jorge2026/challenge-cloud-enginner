@@ -7,7 +7,7 @@ flowchart TB
     client["Internet / clientes"]
     gha["GitHub Actions<br/>OIDC + Workload Identity Federation"]
     ar["Artifact Registry<br/>quotes-api:sha-commit"]
-    subgraph gcp["Google Cloud — manlab02 / us-central1"]
+    subgraph gcp["Google Cloud — manlab01 / us-central1"]
       subgraph vpc["VPC dedicada del challenge"]
         nat["Cloud Router + Cloud NAT<br/>egress de nodos privados"]
         subgraph gke["GKE Autopilot regional — nodos privados"]
@@ -42,15 +42,15 @@ flowchart TB
 2. **Redirección:** el listener HTTP/80 usa una HTTPRoute con RequestRedirect hacia HTTPS.
 3. **Proxy:** Nginx recibe el tráfico HTTPS ya terminado en el Gateway y lo reenvía al Service interno quotes-api, conservando Host, X-Forwarded-For y X-Forwarded-Proto.
 4. **API:** Node.js/Express se ejecuta en GKE Autopilot con dos réplicas mínimas, probes, límites de recursos y HPA.
-5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. Se verificó el clúster existente Cluster01 (Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7). La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en la VPC independiente de manlab02 y el service attachment generado por Atlas. El endpoint service, forwarding rule, estado PSC y cadena de conexión privada todavía deben verificarse.
+5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. Se verificó el clúster existente Cluster01 (Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7). La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en la VPC independiente de manlab01 y el service attachment generado por Atlas. El endpoint service, forwarding rule, estado PSC y cadena de conexión privada todavía deben verificarse.
 6. **Secretos:** Secret Manager guarda el URI. El GKE Secret Manager add-on lo monta como archivo mediante SecretProviderClass; no se guarda el valor en Git ni en un Kubernetes Secret.
 7. **Entrega:** GitHub Actions usa OIDC y Workload Identity Federation para publicar la imagen en Artifact Registry y aplicar Kustomize en GKE.
 8. **Operación:** Cloud Logging recoge logs de GKE; Managed Prometheus y Cloud Monitoring proporcionan métricas, dashboard y alerta.
 
 ## Límites de red y seguridad
 
-- Todos los recursos de infraestructura del challenge se crean en manlab02.
-- La VPC es nueva e independiente dentro de manlab02, que está asociado como service project de manlab03. No se reutiliza ni modifica la Shared VPC host ni sus recursos.
+- Todos los recursos de infraestructura del challenge se crean en manlab01.
+- La VPC del challenge será independiente y nueva en manlab01/us-central1. La VPC preexistente vpc001 y sus subredes en us-east1, rutas, router y direcciones IP en uso quedan fuera del alcance y no se modificarán. La revisión de peerings y conectividad híbrida sigue pendiente antes de aprobar CIDR.
 - Los nodos GKE son privados. El endpoint de control plane permanece público en la configuración actual y debe protegerse con IAM y controles de acceso.
 - Cloud NAT da egreso general a nodos privados. El tráfico hacia Atlas debe usar PSC y DNS privado, no NAT.
 - No se almacenan claves JSON ni credenciales MongoDB en el repositorio.
