@@ -24,14 +24,20 @@ kubectl get hpa -n quotes
 ~~~
 
 ~~~bash
-curl --fail --show-error https://<URL_PUBLICA>/health
-curl --fail --show-error https://<URL_PUBLICA>/quotes
+terraform -chdir=terraform output -raw gateway_public_ip
+terraform -chdir=terraform output -raw gateway_hostname
+kubectl describe gateway quotes-gateway -n quotes
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
 ~~~
 
 ~~~bash
-gcloud artifacts docker images list \
-  us-central1-docker.pkg.dev/manlab02/kambista-challenge \
-  --include-tags
+PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
+curl --fail --show-error "$PUBLIC_URL/health"
+curl --fail --show-error "$PUBLIC_URL/quotes"
+~~~
+
+~~~bash
+gcloud artifacts docker images list   us-central1-docker.pkg.dev/manlab02/kambista-challenge   --include-tags
 ~~~
 
 ## Registro de disponibilidad 48 horas
@@ -52,7 +58,7 @@ No abrir el PR de entrega antes de que la URL pública y las evidencias principa
 ## Convención de nombres sugerida
 
 - 01-kubernetes.png
-- 02-gateway.png
+- 02-gateway-https.png
 - 03-github-actions.png
 - 04-artifact-registry.png
 - 05-cloud-monitoring.png
