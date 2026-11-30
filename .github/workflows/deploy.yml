@@ -22,13 +22,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PROJECT_ID: manlab02
+  PROJECT_ID: manlab01
   REGION: us-central1
   CLUSTER_NAME: kambista-gke-autopilot
   AR_REPOSITORY: kambista-challenge
   IMAGE_NAME: quotes-api
-  WIF_PROVIDER: projects/858997183490/locations/global/workloadIdentityPools/kambista-github-pool/providers/github-actions
-  WIF_SERVICE_ACCOUNT: github-deployer@manlab02.iam.gserviceaccount.com
+  WIF_PROVIDER: projects/471625809498/locations/global/workloadIdentityPools/kambista-github-pool/providers/github-actions
+  WIF_SERVICE_ACCOUNT: github-deployer@manlab01.iam.gserviceaccount.com
 
 jobs:
   build-and-deploy:
