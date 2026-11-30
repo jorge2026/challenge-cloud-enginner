@@ -91,23 +91,49 @@ app.get('/', (_req, res) => {
   });
 });
 
-async function start() {
-  try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
-    console.log(JSON.stringify({ level: 'info', msg: 'mongo connected' }));
-  } catch (err) {
-    console.error(
-      JSON.stringify({ level: 'error', msg: 'mongo connection failed', err: err.message })
-    );
-  }
+let shuttingDown = false;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function connectMongoWithRetry() {
+  let delayMs = 1000;
+
+  while (!shuttingDown) {
+    try {
+      await mongoose.connect(MONGO_URI, {
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 10000,
+        maxPoolSize: 20,
+      });
+      console.log(JSON.stringify({ level: 'info', msg: 'mongo connected' }));
+      return;
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          msg: 'mongo connection failed; retrying',
+          error: err.name,
+          retryInMs: delayMs,
+        })
+      );
+      await sleep(delayMs);
+      delayMs = Math.min(delayMs * 2, 30000);
+    }
+  }
+}
+
+async function start() {
   const server = app.listen(PORT, () => {
     console.log(
       JSON.stringify({ level: 'info', msg: `listening on :${PORT}`, service: SERVICE_NAME })
     );
   });
 
+  void connectMongoWithRetry();
+
   const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(JSON.stringify({ level: 'info', msg: `received ${signal}, shutting down` }));
     server.close(() => {
       mongoose.connection.close(false).finally(() => process.exit(0));
