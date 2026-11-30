@@ -4,7 +4,7 @@ resource "google_container_cluster" "this" {
   location = var.region
 
   enable_autopilot    = true
-  deletion_protection = false
+  deletion_protection = true
 
   network    = var.network_self_link
   subnetwork = var.subnetwork_self_link
