@@ -1,0 +1,62 @@
+# Evidencias — Kambista Cloud Engineer Challenge
+
+Esta carpeta concentra las evidencias que exige ENTREGABLES.md. No se deben crear capturas ficticias ni marcar una evidencia como completada hasta obtenerla del entorno real.
+
+## Checklist oficial
+
+- [ ] URL pública o IP del servicio desplegado y funcionando.
+- [ ] Mantener el servicio disponible durante al menos 48 horas después de abrir el PR.
+- [ ] Captura de kubectl get pods,svc,ingress -A mostrando los recursos en estado esperado.
+- [ ] Captura adicional de kubectl get gateway,httproute -n quotes, porque la solución usa Gateway API en lugar de Ingress.
+- [ ] Captura del pipeline de GitHub Actions en verde.
+- [ ] Captura de Artifact Registry con al menos una imagen de quotes-api.
+- [ ] Captura del dashboard de Cloud Monitoring con métricas.
+- [ ] Captura o export de la política de alerta configurada.
+- [ ] Salida real de curl https://<URL_PUBLICA>/health.
+- [ ] Salida real de curl https://<URL_PUBLICA>/quotes.
+
+## Comandos para capturas
+
+~~~bash
+kubectl get pods,svc,ingress -A
+kubectl get gateway,httproute -n quotes
+kubectl get hpa -n quotes
+~~~
+
+~~~bash
+curl --fail --show-error https://<URL_PUBLICA>/health
+curl --fail --show-error https://<URL_PUBLICA>/quotes
+~~~
+
+~~~bash
+gcloud artifacts docker images list \
+  us-central1-docker.pkg.dev/manlab02/kambista-challenge \
+  --include-tags
+~~~
+
+## Registro de disponibilidad 48 horas
+
+Completar después de abrir el PR:
+
+- PR:
+- URL pública:
+- Fecha/hora de apertura (UTC):
+- Fecha/hora de fin de ventana (UTC):
+- Verificación inicial:
+- Verificación intermedia:
+- Verificación final:
+- Incidentes durante la ventana:
+
+No abrir el PR de entrega antes de que la URL pública y las evidencias principales estén listas. No destruir recursos hasta que Kambista confirme la recepción y termine la revisión.
+
+## Convención de nombres sugerida
+
+- 01-kubernetes.png
+- 02-gateway.png
+- 03-github-actions.png
+- 04-artifact-registry.png
+- 05-cloud-monitoring.png
+- 06-alert-policy.png
+- 07-health.txt
+- 08-quotes.txt
+- 09-availability-48h.md
