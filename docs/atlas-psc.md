@@ -15,7 +15,7 @@
 
 ## Target
 
-Connect the GKE workloads in the standalone VPC created in GCP project `manlab02`, region `us-central1`, to Cluster01 using GCP Private Service Connect with **port mapping enabled**.
+Connect the GKE workloads in the standalone VPC created in GCP project `manlab01`, region `us-central1`, to Cluster01 using GCP Private Service Connect with **port mapping enabled**.
 
 The cluster is M10, which meets Atlas's minimum tier for private endpoints. MongoDB recommends PSC port mapping for new GCP endpoints. Port mapping reduces the design to one service attachment and one consumer forwarding rule for the regional endpoint.
 
@@ -45,7 +45,7 @@ The current Terraform networking module reserves a regional internal IP with pur
 Keep the attachment URI out of Git. Add it only to the local, ignored file `terraform/terraform.tfvars`:
 
 ~~~hcl
-project_id = "manlab02"
+project_id = "manlab01"
 region = "us-central1"
 
 network_name = "kambista-challenge-vpc"
@@ -61,14 +61,14 @@ master_ipv4_cidr = "172.16.0.0/28"
 psc_service_attachment = "PASTE_THE_ATLAS_SERVICE_ATTACHMENT_URI_HERE"
 ~~~
 
-The CIDRs are internally non-overlapping and the initial inventory in `manlab02` showed no VPC, subnet, route, peering, VPN tunnel or Interconnect. Before applying, confirm there is no corporate/hybrid network that will later be connected with overlapping ranges.
+The target project already has VPC `vpc001` in `us-east1`, with primary subnet ranges `10.37.0.0/24`, `10.37.2.0/24`, `10.37.3.0/24`, and `10.37.1.0/24` reserved for VPC Peering. The challenge must use a separate VPC in `us-central1`. The proposed challenge CIDRs do not overlap these known ranges, but peering details, Cloud Router/NAT configuration, and hybrid routes must be inspected before approval and apply.
 
 ## 3. Review and create the GCP resources
 
 From the repository root:
 
 ~~~bash
-gcloud config set project manlab02
+gcloud config set project manlab01
 gcloud config get-value project
 
 terraform -chdir=terraform init -backend=false
@@ -78,7 +78,7 @@ terraform -chdir=terraform plan -var-file=terraform.tfvars -out=kambista.tfplan
 terraform -chdir=terraform show kambista.tfplan
 ~~~
 
-Check that every resource targets `manlab02`. The plan must not create, update or delete resources in `manlab03`. If the plan is correct and the budget is approved, apply the saved plan:
+Check that every resource targets `manlab01`. The plan must not create, update or delete resources in `manlab03`. If the plan is correct and the budget is approved, apply the saved plan:
 
 ~~~bash
 terraform -chdir=terraform apply kambista.tfplan
@@ -89,8 +89,8 @@ Do not run `terraform destroy` during the review period.
 ## 4. Verify the consumer endpoint
 
 ~~~bash
-gcloud compute forwarding-rules list --project=manlab02 --regions=us-central1
-gcloud compute addresses describe atlas-psc-ip --region=us-central1 --project=manlab02
+gcloud compute forwarding-rules list --project=manlab01 --regions=us-central1
+gcloud compute addresses describe atlas-psc-ip --region=us-central1 --project=manlab01
 ~~~
 
 Inspect the forwarding rule and confirm PSC connection status is `ACCEPTED`. In Atlas, confirm the GCP private endpoint is available/active.
@@ -118,7 +118,7 @@ Use Atlas to generate a strong password. Put the private endpoint-aware URI with
 umask 077
 # Create /tmp/quotes-mongo-uri.txt using a secure editor.
 gcloud secrets versions add quotes-api-mongo-uri \
-  --project=manlab02 \
+  --project=manlab01 \
   --data-file=/tmp/quotes-mongo-uri.txt
 rm -f /tmp/quotes-mongo-uri.txt
 ~~~
@@ -150,6 +150,6 @@ For PSC port mapping, permit outbound TCP ports 1024–65535 to the PSC endpoint
 
 - Do not change the existing Atlas cluster tier, region, or data.
 - Do not remove any existing Atlas access-list entry as part of this setup.
-- Do not change Shared VPC host project `manlab03`.
-- Terraform resources are scoped to `manlab02`; review the plan before every apply or destroy.
+- Do not modify the existing VPC `vpc001`, its subnets, routes, Cloud Router, NAT or in-use public IP addresses.
+- Terraform resources are scoped to `manlab01`; review the plan before every apply or destroy.
 - Do not destroy the challenge environment until Kambista confirms receipt and the 48-hour test window has completed.
