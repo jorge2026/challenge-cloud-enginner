@@ -10,6 +10,10 @@
 - MongoDB version: 9.0.7
 - Paused: no
 - Atlas cluster state at inspection: `IDLE`
+- Atlas GCP service attachment URI supplied:
+  ` projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4 `
+- Consumer forwarding rule in `manlab01` is not yet confirmed deployed.
+- Confirm in Atlas that this service attachment was created with PSC port mapping enabled before applying Terraform.
 - A remote administrative connection succeeded.
 - The Atlas project currently has an IP access-list entry for the operator's public IP. The application should use PSC, not this public-IP entry.
 
@@ -34,13 +38,13 @@ In Atlas, select project `challenge` and cluster `Cluster01`.
 4. Select region **CENTRAL_US**.
 5. Enable **PSC port mapping** / `portMappingEnabled=true`.
 6. Create the endpoint service.
-7. Copy the GCP **service attachment URI** returned by Atlas.
+7. The service attachment URI has been supplied and is recorded above. Verify that PSC port mapping is enabled for this Atlas endpoint; do not create a duplicate endpoint service.
 
 Do not create an AWS PrivateLink endpoint. Do not disable or replace the existing cluster.
 
 ## 2. Configure Terraform inputs
 
-The networking module reserves regional internal address `psc002-ip` with purpose `GCE_ENDPOINT` and creates forwarding rule `psc002-endpoint` only when `psc_service_attachment` is not null.
+The networking module reserves regional internal address `psc002-ip` with purpose `GCE_ENDPOINT` and creates forwarding rule `psc002-endpoint` using the supplied Atlas service attachment. Terraform also exposes the PSC connection status and ID.
 
 Keep the attachment URI out of Git. Add it only to the local, ignored file `terraform/terraform.tfvars`:
 
@@ -60,7 +64,7 @@ services_ipv4_cidr = "10.44.0.0/20"
 cluster_name = "gke002"
 master_ipv4_cidr = "172.16.0.0/28"
 
-psc_service_attachment = "PASTE_THE_ATLAS_SERVICE_ATTACHMENT_URI_HERE"
+psc_service_attachment = "projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4"
 ~~~
 
 The target project already has VPC `vpc001` in `us-east1`, with subnet ranges `10.37.0.0/24`, `10.37.2.0/24`, `10.37.3.0/24`, and `10.37.1.0/24` reserved for VPC Peering. The proposed ranges do not overlap these inventoried ranges. Confirm corporate, VPN, Interconnect and future peering routes before approval.
@@ -93,6 +97,10 @@ Do not run `terraform destroy` during the review period.
 ~~~bash
 gcloud compute forwarding-rules list --project=manlab01 --regions=us-central1
 gcloud compute addresses describe psc002-ip --region=us-central1 --project=manlab01
+terraform -chdir=terraform output atlas_psc_endpoint_ip
+terraform -chdir=terraform output atlas_psc_forwarding_rule_name
+terraform -chdir=terraform output atlas_psc_connection_status
+terraform -chdir=terraform output atlas_psc_connection_id
 ~~~
 
 Inspect the forwarding rule and confirm PSC connection status is `ACCEPTED`. In Atlas, confirm the GCP private endpoint is available/active.
