@@ -84,7 +84,7 @@ El dashboard presenta CPU, memoria y reinicios de contenedores del namespace quo
 
 **Corrección de configuración:** Autopilot requiere componentes de Monitoring explícitamente habilitados. La configuración activa métricas de sistema y workload utilizadas por el dashboard.
 
-**Notificación:** Terraform crea un canal de correo `email-alerts002` para `jrn.01@outlook.com` y lo asocia a la alerta de reinicios. El destinatario debe completar cualquier verificación que solicite Google y se debe probar una notificación real después del despliegue. Las series solo estarán disponibles cuando GKE y los workloads emitan telemetría.
+**Notificación:** Terraform crea un canal de correo `email-alerts002` usando la variable local `notification_email` (archivo `terraform.tfvars`, ignorado por Git) y lo asocia a la alerta de reinicios. El destinatario debe completar cualquier verificación que solicite Google y se debe probar una notificación real después del despliegue. Las series solo estarán disponibles cuando GKE y los workloads emitan telemetría.
 
 ## 9. Costos y créditos
 
