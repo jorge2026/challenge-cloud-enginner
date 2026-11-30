@@ -7,17 +7,31 @@
 3. No ejecutar `terraform apply` sin revisar el plan y su impacto.
 4. No crear o cambiar recursos de MongoDB Atlas antes de confirmar costo total y compatibilidad de PSC.
 5. No asumir que créditos promocionales equivalen a presupuesto recurrente.
+6. Un presupuesto de facturación genera alertas; no constituye un límite duro ni apaga automáticamente recursos.
 
 ## Presupuesto
 
-- Objetivo indicado: USD 30 para el horizonte del ejercicio.
-- La arquitectura objetivo incluye GKE Autopilot regional, Load Balancer/Gateway, Artifact Registry, PSC y MongoDB Atlas.
-- La viabilidad de Atlas M10+ y PSC frente al objetivo económico debe cotizarse.
-- Evaluar costos de logging, direcciones IP, balanceador, Cloud NAT, PSC y egreso.
+- Objetivo indicado por el usuario: S/ 15 diarios.
+- Referencia mensual para 30 días: S/ 450.
+- La moneda de la cuenta de facturación todavía no se ha podido verificar porque el usuario no tiene permisos sobre la cuenta de facturación.
+- No convertir ni cargar S/ 450 como USD. Confirmar primero la moneda en Billing.
+- Destinatario solicitado para alertas: `jrn.01@outlook.com`.
+- Presupuesto de proyecto para `manlab01`, con alertas objetivo al 50%, 80%, 90% y 100%, pendiente de crear cuando se confirme la moneda y el acceso a Billing Budgets.
+- La arquitectura incluye GKE Autopilot regional, Load Balancer/Gateway, Cloud Armor, Artifact Registry, PSC y MongoDB Atlas. Cotizar el costo completo antes de habilitar operación continua.
+- Evaluar costos de logging, direcciones IP, balanceador, Cloud NAT, PSC, Cloud Armor, almacenamiento de imágenes y egreso.
+
+## Cloud Armor
+
+- La política global de backend `armor002` se administra desde Terraform en `terraform/modules/public-edge`.
+- Se adjunta al Service `nginx` del Gateway GKE mediante el manifiesto `k8s/base/backend-security-policy.yaml` y el recurso `GCPBackendPolicy/backend-security-002`.
+- Incluye reglas WAF OWASP CRS 4.22 para SQL injection y XSS con sensibilidad 1; las coincidencias se rechazan con HTTP 403.
+- No se habilitan Adaptive Protection, bot management ni funciones avanzadas adicionales.
+- Cloud Armor genera cargos según el modelo de precios aplicable, políticas/reglas y volumen de solicitudes. Revisar los precios vigentes y el gasto real antes de producción.
+- Revisar logs y falsos positivos después de habilitar tráfico real. No asumir que la política está protegiendo el backend hasta verificar `GCPBackendPolicy` con condición `Attached=True`.
 
 ## Convención de nombres y etiquetas
 
-Los recursos GCP nuevos utilizan nombres secuenciales neutrales: `vpc002`, `subnet002`, `router002`, `nat002`, `gke002`, `registry002`, `psc002-ip`, `wif-pool002`, `sa-deployer002`, `secret002`, `ip002` y `cert002`.
+Los recursos GCP nuevos utilizan nombres secuenciales neutrales: `vpc002`, `subnet002`, `router002`, `nat002`, `gke002`, `registry002`, `psc002-ip`, `wif-pool002`, `sa-deployer002`, `secret002`, `ip002`, `cert002` y `armor002`.
 
 Usar labels consistentes y neutrales, por ejemplo:
 - `application=quotes-api`
@@ -29,13 +43,13 @@ No incluir nombres de clientes, marcas o nombres de proyectos comerciales en res
 
 ## Billing Budgets
 
-La consulta de presupuestos debe realizarse con la cuenta de facturación autorizada. La API `billingbudgets.googleapis.com` fue habilitada durante el diagnóstico. No se ha confirmado todavía la existencia de presupuestos ni se ha creado uno nuevo.
+La consulta y administración de presupuestos de la cuenta de facturación requiere permisos de Billing. La API `billingbudgets.googleapis.com` está habilitada en `manlab01`, pero el usuario no tiene acceso confirmado a la cuenta de facturación. No se ha confirmado todavía la existencia de presupuestos ni se ha creado uno nuevo.
 
 ## Aprobaciones
 
 Antes de cualquier aprovisionamiento, presentar:
 - Terraform plan completo.
 - Lista de recursos nuevos y regiones.
-- Estimación de costo.
+- Estimación de costo, incluyendo Cloud Armor y balanceador.
 - Riesgos y posibles dependencias.
 - Confirmación de que no hay cambios o destrucciones de recursos existentes.
