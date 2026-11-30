@@ -16,7 +16,7 @@
 
 ## 2. MongoDB Atlas frente a MongoDB dentro de GKE
 
-**Decisión:** MongoDB Atlas fuera del clúster, con conectividad privada PSC como objetivo.
+**Decisión:** MongoDB Atlas fuera del clúster, conectado desde GKE mediante GCP Private Service Connect.
 
 **Motivo:** separar la base de datos con estado del ciclo de vida de la API y evitar administrar StatefulSet, PVC, backups, upgrades y recuperación de MongoDB dentro del clúster.
 
