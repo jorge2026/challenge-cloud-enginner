@@ -15,9 +15,9 @@
 
 ## Target
 
-Connect the GKE workloads in the standalone VPC created in GCP project `manlab01`, region `us-central1`, to Cluster01 using GCP Private Service Connect with **port mapping enabled**.
+Connect GKE workloads in the standalone VPC `vpc002` in GCP project `manlab01`, region `us-central1`, to Cluster01 using GCP Private Service Connect with **port mapping enabled**.
 
-The cluster is M10, which meets Atlas's minimum tier for private endpoints. MongoDB recommends PSC port mapping for new GCP endpoints. Port mapping reduces the design to one service attachment and one consumer forwarding rule for the regional endpoint.
+The cluster is M10, which meets Atlas's minimum tier for private endpoints. Port mapping reduces the design to one service attachment and one consumer forwarding rule for the regional endpoint.
 
 Official references:
 - https://www.mongodb.com/docs/atlas/security-private-endpoint/?cloud-provider=gcp
@@ -34,13 +34,13 @@ In Atlas, select project `challenge` and cluster `Cluster01`.
 4. Select region **CENTRAL_US**.
 5. Enable **PSC port mapping** / `portMappingEnabled=true`.
 6. Create the endpoint service.
-7. Copy the GCP **service attachment URI** returned by Atlas. With port mapping enabled, Atlas returns one service attachment for this endpoint service.
+7. Copy the GCP **service attachment URI** returned by Atlas.
 
 Do not create an AWS PrivateLink endpoint. Do not disable or replace the existing cluster.
 
 ## 2. Configure Terraform inputs
 
-The current Terraform networking module reserves a regional internal IP with purpose `GCE_ENDPOINT` and creates the PSC forwarding rule only when `psc_service_attachment` is not null.
+The networking module reserves regional internal address `psc002-ip` with purpose `GCE_ENDPOINT` and creates forwarding rule `psc002-endpoint` only when `psc_service_attachment` is not null.
 
 Keep the attachment URI out of Git. Add it only to the local, ignored file `terraform/terraform.tfvars`:
 
@@ -48,20 +48,22 @@ Keep the attachment URI out of Git. Add it only to the local, ignored file `terr
 project_id = "manlab01"
 region = "us-central1"
 
-network_name = "kambista-challenge-vpc"
-subnetwork_name = "kambista-challenge-subnet"
+network_name = "vpc002"
+subnetwork_name = "subnet002"
+router_name = "router002"
+nat_name = "nat002"
 
 primary_ipv4_cidr = "10.40.0.0/20"
 pods_ipv4_cidr = "10.48.0.0/18"
 services_ipv4_cidr = "10.44.0.0/20"
 
-cluster_name = "kambista-gke-autopilot"
+cluster_name = "gke002"
 master_ipv4_cidr = "172.16.0.0/28"
 
 psc_service_attachment = "PASTE_THE_ATLAS_SERVICE_ATTACHMENT_URI_HERE"
 ~~~
 
-The target project already has VPC `vpc001` in `us-east1`, with primary subnet ranges `10.37.0.0/24`, `10.37.2.0/24`, `10.37.3.0/24`, and `10.37.1.0/24` reserved for VPC Peering. The challenge must use a separate VPC in `us-central1`. The proposed challenge CIDRs do not overlap these known ranges, but peering details, Cloud Router/NAT configuration, and hybrid routes must be inspected before approval and apply.
+The target project already has VPC `vpc001` in `us-east1`, with subnet ranges `10.37.0.0/24`, `10.37.2.0/24`, `10.37.3.0/24`, and `10.37.1.0/24` reserved for VPC Peering. The proposed ranges do not overlap these inventoried ranges. Confirm corporate, VPN, Interconnect and future peering routes before approval.
 
 ## 3. Review and create the GCP resources
 
@@ -74,14 +76,14 @@ gcloud config get-value project
 terraform -chdir=terraform init -backend=false
 terraform -chdir=terraform fmt -check -recursive
 terraform -chdir=terraform validate
-terraform -chdir=terraform plan -var-file=terraform.tfvars -out=kambista.tfplan
-terraform -chdir=terraform show kambista.tfplan
+terraform -chdir=terraform plan -var-file=terraform.tfvars -out=infra.tfplan
+terraform -chdir=terraform show infra.tfplan
 ~~~
 
-Check that every resource targets `manlab01`. The plan must not create, update or delete resources in `manlab03`. If the plan is correct and the budget is approved, apply the saved plan:
+Check that every resource targets `manlab01`. The plan must not create, update or delete resources in other projects or modify the existing `vpc001`. If the plan is correct and the budget is approved, apply the saved plan:
 
 ~~~bash
-terraform -chdir=terraform apply kambista.tfplan
+terraform -chdir=terraform apply infra.tfplan
 ~~~
 
 Do not run `terraform destroy` during the review period.
@@ -90,12 +92,12 @@ Do not run `terraform destroy` during the review period.
 
 ~~~bash
 gcloud compute forwarding-rules list --project=manlab01 --regions=us-central1
-gcloud compute addresses describe atlas-psc-ip --region=us-central1 --project=manlab01
+gcloud compute addresses describe psc002-ip --region=us-central1 --project=manlab01
 ~~~
 
 Inspect the forwarding rule and confirm PSC connection status is `ACCEPTED`. In Atlas, confirm the GCP private endpoint is available/active.
 
-Atlas endpoint states can take time to reconcile. Do not proceed to application rollout until the endpoint is accepted by Atlas.
+Do not proceed to application rollout until the endpoint is accepted by Atlas.
 
 ## 5. Get the private connection string
 
@@ -104,9 +106,9 @@ After Atlas accepts the endpoint:
 1. In Atlas, open **Cluster01** → **Connect**.
 2. Select **Private Endpoint** and choose the new GCP endpoint.
 3. Copy the Atlas-generated **private endpoint-aware SRV connection string**.
-4. Confirm the hostname uses the PSC form generated by Atlas (for port mapping, the hostname pattern uses `-psc-0`).
+4. Confirm the hostname uses the PSC form generated by Atlas.
 
-Do not use the standard public `mongodb+srv://cluster01...` URI for the GKE workload.
+Do not use the standard public connection string for the GKE workload.
 
 ## 6. Create a least-privilege application user
 
@@ -117,13 +119,13 @@ Use Atlas to generate a strong password. Put the private endpoint-aware URI with
 ~~~bash
 umask 077
 # Create /tmp/quotes-mongo-uri.txt using a secure editor.
-gcloud secrets versions add quotes-api-mongo-uri \
+gcloud secrets versions add secret002 \
   --project=manlab01 \
   --data-file=/tmp/quotes-mongo-uri.txt
 rm -f /tmp/quotes-mongo-uri.txt
 ~~~
 
-Never paste the URI/password into Git, Terraform variables, Kubernetes YAML, GitHub Actions logs or chat. The Terraform module creates the Secret Manager secret container and grants the GKE workload identity access to that secret.
+Never paste the URI/password into Git, Terraform variables, Kubernetes YAML, GitHub Actions logs or chat. Terraform creates the Secret Manager container and grants the GKE workload identity access to that secret.
 
 ## 7. Test from GKE
 
@@ -144,12 +146,12 @@ curl --fail --show-error "$PUBLIC_URL/health"
 curl --fail --show-error "$PUBLIC_URL/quotes"
 ~~~
 
-For PSC port mapping, permit outbound TCP ports 1024–65535 to the PSC endpoint IP if the VPC uses restrictive egress firewall rules. Do not narrow the port range based on a one-time DNS response; Atlas can change port mappings.
+For PSC port mapping, permit outbound TCP ports 1024–65535 to the PSC endpoint IP if the VPC uses restrictive egress firewall rules. Do not narrow the port range based on a one-time DNS response.
 
 ## Rollback / safety
 
 - Do not change the existing Atlas cluster tier, region, or data.
 - Do not remove any existing Atlas access-list entry as part of this setup.
-- Do not modify the existing VPC `vpc001`, its subnets, routes, Cloud Router, NAT or in-use public IP addresses.
+- Do not modify existing VPC `vpc001`, its subnets, routes, Cloud Router, NAT, peering range or in-use public IP addresses.
 - Terraform resources are scoped to `manlab01`; review the plan before every apply or destroy.
-- Do not destroy the challenge environment until Kambista confirms receipt and the 48-hour test window has completed.
+- Do not destroy the environment until the review window has completed and cleanup is explicitly approved.
