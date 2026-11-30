@@ -28,7 +28,7 @@
 
 **Estado verificado:** el proyecto Atlas `challenge` contiene `Cluster01`, tipo Dedicated M10, proveedor GCP, región Atlas `CENTRAL_US` (Iowa / GCP `us-central1`), MongoDB 9.0.7 y no pausado. El acceso desde la integración Atlas fue exitoso.
 
-**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC de manlab02. El endpoint service y su URI todavía no están creados.
+**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC de manlab01. El endpoint service y su URI todavía no están creados.
 
 ## 3. Región y topología
 
@@ -40,9 +40,9 @@
 
 ## 4. Red dedicada
 
-**Decisión:** crear una VPC custom-mode independiente dentro de manlab02, con una subred regional y rangos secundarios separados para Pods y Services.
+**Decisión:** crear una VPC custom-mode independiente dentro de manlab01, con una subred regional y rangos secundarios separados para Pods y Services.
 
-manlab02 figura como proyecto de servicio asociado a manlab03. Esto no impide crear una VPC independiente en manlab02: Google documenta que las redes definidas en un proyecto de servicio son redes independientes y no se comparten con el host. El reto usará esa VPC independiente; no se conectará a la Shared VPC ni se modificará ningún recurso de manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
+manlab01 ya contiene la VPC existente vpc001 en us-east1, con subredes 10.37.0.0/24, 10.37.2.0/24 y 10.37.3.0/24, además del rango 10.37.1.0/24 reservado para VPC Peering. El reto creará una VPC independiente nueva en us-central1 y no reutilizará ni modificará vpc001, sus rutas, el router craws01 ni las IP públicas existentes. Antes de aprobar los rangos se debe inspeccionar el estado de peerings, Cloud NAT y conectividad híbrida.
 
 **Direccionamiento:** los CIDR del archivo terraform.tfvars.example son ejemplos provisionales. No ejecutar apply hasta que los rangos estén aprobados para esta VPC independiente y se confirme que no se crearán peering o conexiones híbridas que introduzcan solapamientos.
 
