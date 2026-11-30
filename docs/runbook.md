@@ -161,11 +161,14 @@ Verificar requests de CPU en Deployment y disponibilidad de métricas.
 
 ## 9. MongoDB y persistencia
 
-La base objetivo es MongoDB Atlas mediante PSC. No hay StatefulSet/PVC MongoDB en este diseño.
+La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
+
+El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC independiente de `manlab02` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
 
 Verificar:
-- Clúster Atlas activo en GCP y región compatible.
-- Endpoint PSC aceptado y conectado.
+- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado).
+- Endpoint service Atlas con PSC port mapping creado.
+- PSC consumer forwarding rule aceptada y conectada.
 - DNS privado resuelve al endpoint privado esperado.
 - La API puede leer quotes y crear una cotización.
 - Los backups y la retención de Atlas están habilitados según el plan contratado.
