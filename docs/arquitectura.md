@@ -26,7 +26,6 @@ flowchart TB
     atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>PSC port mapping pendiente"]
 
     client --> gw
-    gw --> armor
     ip -.-> gw
     gha -->|"build / push"| ar
     gha -->|"deploy vía kubectl"| gke
@@ -40,7 +39,7 @@ flowchart TB
 
 ## Componentes y flujos
 
-1. **Entrada pública:** GKE Gateway API con la clase `gke-l7-global-external-managed` crea el balanceador externo. Cloud Armor `armor002` se adjunta al backend Service `nginx` mediante `GCPBackendPolicy` y aplica reglas OWASP CRS 4.22 para SQLi y XSS a sensibilidad 1. Terraform reserva la IP global `ip002` y el certificado SSL administrado `cert002`. El hostname se deriva de la IP usando sslip.io. El certificado debe llegar a ACTIVE y el Gateway a PROGRAMMED antes de declarar HTTPS operativo.
+1. **Entrada pública:** GKE Gateway API con la clase `gke-l7-global-external-managed` crea el balanceador externo. Cloud Armor `armor002` se adjunta al backend Service `nginx` mediante `GCPBackendPolicy` y aplica reglas OWASP CRS 4.22 para SQLi y XSS a sensibilidad 1. Es una política global de backend; la facturación y el nivel de servicio dependen de la configuración de Cloud Armor de la cuenta. Terraform reserva la IP global `ip002` y el certificado SSL administrado `cert002`. El hostname se deriva de la IP usando sslip.io. El certificado debe llegar a ACTIVE y el Gateway a PROGRAMMED antes de declarar HTTPS operativo.
 2. **Redirección:** el listener HTTP/80 usa una HTTPRoute con RequestRedirect hacia HTTPS.
 3. **Proxy:** Nginx recibe el tráfico HTTPS ya terminado en el Gateway y lo reenvía al Service interno quotes-api, conservando Host, X-Forwarded-For y X-Forwarded-Proto.
 4. **API:** Node.js/Express se ejecuta en GKE Autopilot con dos réplicas mínimas, probes, límites de recursos y HPA.
@@ -55,7 +54,7 @@ flowchart TB
 - La VPC nueva `vpc002` será independiente en `us-central1`. La VPC preexistente `vpc001`, sus subredes, rutas, router, peering y direcciones IP en uso quedan fuera del alcance y no se modificarán.
 - Los nodos GKE son privados. El endpoint de control plane permanece público en la configuración actual y debe protegerse con IAM y controles de acceso.
 - Cloud NAT da egreso general a nodos privados. El tráfico hacia Atlas debe usar PSC y DNS privado, no NAT.
-- Cloud Armor utiliza una política global Standard; las reglas WAF SQLi y XSS se aplican en el backend del Gateway. Revisar logs y falsos positivos después de habilitar tráfico real.
+- Cloud Armor utiliza una política global de backend; las reglas WAF SQLi y XSS se aplican en el backend del Gateway. Revisar logs y falsos positivos después de habilitar tráfico real.
 - No se almacenan claves JSON ni credenciales MongoDB en el repositorio.
 
 ## Cambios obligatorios para convertirlo en diagrama final
