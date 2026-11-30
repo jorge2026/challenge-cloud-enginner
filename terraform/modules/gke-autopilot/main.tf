@@ -43,14 +43,27 @@ resource "google_container_cluster" "this" {
   }
 
   monitoring_config {
+    # Autopilot requires monitoring components to be explicitly enabled.
+    # Enable system and workload metrics used by the Cloud Monitoring dashboard.
+    enable_components = [
+      "SYSTEM_COMPONENTS",
+      "POD",
+      "DEPLOYMENT",
+      "STATEFULSET",
+      "DAEMONSET",
+      "HPA",
+      "KUBELET",
+      "CADVISOR"
+    ]
+
     managed_prometheus {
       enabled = true
     }
   }
 
   resource_labels = {
-    application = "kambista-challenge"
+    application = "quotes-api"
     managed_by  = "terraform"
-    environment = "challenge"
+    environment = "dev"
   }
 }
