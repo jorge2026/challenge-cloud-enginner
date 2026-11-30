@@ -24,6 +24,7 @@ module "gke_autopilot" {
   pods_secondary_range_name     = module.networking.pods_secondary_range_name
   services_secondary_range_name = module.networking.services_secondary_range_name
   master_ipv4_cidr              = var.master_ipv4_cidr
+  deletion_protection           = var.cluster_deletion_protection
 
   depends_on = [module.networking]
 }
