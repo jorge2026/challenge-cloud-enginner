@@ -84,3 +84,9 @@ variable "psc_service_attachment" {
   default     = null
   nullable    = true
 }
+
+variable "notification_email" {
+  description = "Email address that receives Cloud Monitoring alert notifications."
+  type        = string
+  default     = "jrn.01@outlook.com"
+}
