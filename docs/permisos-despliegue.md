@@ -2,7 +2,7 @@
 
 ## Verified project access
 
-The active account used for this challenge is `jorge.rodriguez@manantial.pe`.
+The active account used for this deployment is `jorge.rodriguez@manantial.pe`.
 
 Verified on 2026-11-29:
 
@@ -64,9 +64,9 @@ The API returns only the permissions granted to the caller on the project.
 
 - Terraform target project is `manlab01`.
 - Do not modify the existing `vpc001`, its subnets, routes, Cloud Router/NAT, peering range, or public IP addresses.
-- The challenge will use a new, independent VPC in `us-central1`.
+- The new dedicated VPC is `vpc002` in `us-central1`.
 - Review the full Terraform plan and billing impact before applying.
-- Do not run `terraform destroy` against the project. Any cleanup must use a reviewed plan and target only challenge-owned resources.
+- Do not run `terraform destroy` against the project. Any cleanup must use a reviewed plan and target only resources owned by this Terraform state.
 - The user has project Owner access; do not add redundant project-wide IAM roles.
 
 ## Billing
