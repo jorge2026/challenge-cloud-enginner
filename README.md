@@ -1,8 +1,8 @@
-# Kambista Cloud Engineer Challenge
+# Cloud Engineer Challenge
 
-Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar quotes-api en GCP con Terraform, GKE Autopilot, Nginx reverse proxy, MongoDB Atlas, GitHub Actions y observabilidad.
+Implementación del reto Cloud Engineer. El objetivo es desplegar quotes-api en GCP con Terraform, GKE Autopilot, Nginx reverse proxy, MongoDB Atlas, GitHub Actions y observabilidad.
 
-> **Estado actual:** código y diseño en desarrollo. La infraestructura todavía no está desplegada en GCP. No publiques una URL ni afirmes que existen pods, imágenes, métricas o alertas hasta verificarlo en el entorno real.
+> **Estado actual:** código y diseño en desarrollo. La infraestructura no está desplegada en GCP. No publiques una URL ni afirmes que existen Pods, imágenes, métricas o alertas hasta verificarlos en el entorno real.
 
 ## Arquitectura y decisiones
 
@@ -33,17 +33,35 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 | Entrada | GKE Gateway API, balanceador externo y certificado SSL administrado por Google |
 | Observabilidad | Cloud Logging, Managed Prometheus y Cloud Monitoring |
 
-La arquitectura utilizará una VPC custom-mode independiente nueva en manlab01, región us-central1. El proyecto ya contiene la VPC existente vpc001 en us-east1, con subredes 10.37.0.0/24, 10.37.2.0/24 y 10.37.3.0/24, además del rango reservado 10.37.1.0/24. El challenge no reutilizará ni modificará esa VPC, sus subredes, rutas, Cloud Router ni direcciones IP. Antes de aprobar los CIDR propuestos y aplicar Terraform, se completará la inspección de peerings, Cloud Router/NAT y conectividad híbrida.
+## Convención de nombres
+
+Los recursos nuevos usan identificadores secuenciales y neutrales:
+
+| Recurso | Nombre |
+|---|---|
+| VPC | `vpc002` |
+| Subnet | `subnet002` |
+| Cloud Router | `router002` |
+| Cloud NAT | `nat002` |
+| GKE | `gke002` |
+| Artifact Registry | `registry002` |
+| PSC | `psc002-ip` / `psc002-endpoint` |
+| Workload Identity Pool | `wif-pool002` |
+| Service Account | `sa-deployer002` |
+| Secret Manager | `secret002` |
+| IP pública | `ip002` |
+| Certificado | `cert002` |
+
+La VPC preexistente `vpc001` y sus recursos no se reutilizan ni modifican. La nueva VPC `vpc002` es independiente.
 
 ## Requisitos previos
 
 - gcloud CLI autenticado con una identidad autorizada en manlab01.
 - Terraform CLI compatible con terraform/versions.tf.
-- Docker.
-- kubectl.
-- Acceso de escritura al fork y permisos para configurar variables de repositorio GitHub.
-- Cuenta MongoDB Atlas con el clúster existente Cluster01 (M10, GCP CENTRAL_US / Iowa, MongoDB 9.0.7) en el proyecto Atlas challenge. Su elegibilidad para PSC está confirmada por el tier M10; falta crear el endpoint service GCP con port mapping y conectar el consumer endpoint de manlab01.
-- Para HTTPS se utiliza un hostname generado con sslip.io a partir de la IP global reservada; no se requiere comprar un dominio propio. La emisión del certificado administrado debe verificarse después de asociarlo al Gateway.
+- Docker y kubectl.
+- Acceso de escritura al repositorio y permisos para configurar variables de GitHub.
+- MongoDB Atlas con el clúster existente Cluster01 (M10, GCP CENTRAL_US / Iowa, MongoDB 9.0.7). Falta crear el endpoint service GCP con PSC port mapping y conectar el consumer endpoint.
+- Para HTTPS se utiliza un hostname generado con sslip.io a partir de la IP global reservada. La emisión del certificado administrado debe verificarse después de asociarlo al Gateway.
 
 ## 1. Validación local
 
@@ -66,23 +84,23 @@ Estas comprobaciones no crean recursos en GCP.
 
 ## 2. Variables de Terraform
 
-Los CIDR del archivo terraform/terraform.tfvars.example son ejemplos provisionales. No los uses hasta aprobar el direccionamiento de la VPC independiente y los rangos de GKE.
+Los CIDR de `terraform/terraform.tfvars.example` están documentados como propuesta y deben contrastarse con las redes corporativas y cualquier conectividad futura antes del apply.
 
-Una vez aprobados, crea un archivo local:
+Crea el archivo local:
 
 ~~~bash
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 ~~~
 
-Edita terraform/terraform.tfvars con los CIDR aprobados y el service attachment de Atlas cuando exista. El archivo está excluido de Git y nunca debe subirse.
+Edita `terraform/terraform.tfvars` con los CIDR aprobados y el service attachment de Atlas cuando exista. El archivo está excluido de Git y nunca debe subirse.
 
-Verifica que el proyecto objetivo sea manlab01:
+Verifica el proyecto objetivo y revisa el plan:
 
 ~~~bash
 terraform -chdir=terraform plan -var-file=terraform.tfvars
 ~~~
 
-Revisa el plan completo, recursos, IAM y costos. No ejecutes apply ni destroy sin aprobación explícita del responsable del proyecto.
+El plan no debe modificar `vpc001`, sus subredes, rutas, Cloud Router, peering ni direcciones IP existentes.
 
 ## 3. Aprovisionamiento
 
@@ -92,11 +110,11 @@ Después de aprobar el plan y el presupuesto:
 terraform -chdir=terraform apply -var-file=terraform.tfvars
 ~~~
 
-Terraform crea la VPC dedicada, subnet, Cloud Router/NAT, GKE Autopilot, Artifact Registry, identidades, secretos, recursos de Cloud Monitoring, una IP global para el Gateway y un certificado SSL administrado por Google.
+Terraform crea `vpc002`, `subnet002`, `router002`, `nat002`, GKE `gke002`, Artifact Registry `registry002`, identidades, `secret002`, recursos de Cloud Monitoring, IP global `ip002` y certificado `cert002`.
 
-MongoDB Atlas no es creado por Terraform. El clúster Atlas y su Private Service Connect service attachment deben configurarse en Atlas y verificarse antes de habilitar el endpoint PSC en Terraform.
+MongoDB Atlas no es creado por Terraform. El endpoint service y su service attachment deben configurarse en Atlas y verificarse antes de habilitar el forwarding rule PSC.
 
-Después del apply, consulta el hostname público previsto:
+Consulta los outputs:
 
 ~~~bash
 terraform -chdir=terraform output -raw gateway_public_ip
@@ -104,41 +122,42 @@ terraform -chdir=terraform output -raw gateway_hostname
 terraform -chdir=terraform output -raw gateway_ssl_certificate_name
 ~~~
 
-El hostname tiene formato IP.sslip.io. La emisión del certificado puede tardar; confirma que el certificado esté ACTIVE y que el Gateway esté PROGRAMMED antes de usar HTTPS.
+Confirma que el certificado esté ACTIVE y el Gateway PROGRAMMED antes de usar HTTPS.
 
 ## 4. Configuración de MongoDB
 
-Después de desplegar Terraform y crear el clúster Atlas y el endpoint PSC:
+Después de configurar el endpoint PSC y confirmar la conexión privada:
 
-1. Configura el endpoint privado y DNS según el procedimiento vigente de Atlas.
-2. Comprueba la resolución DNS y conectividad desde un workload de prueba en GKE.
-3. Carga el URI privado en Secret Manager usando un archivo local protegido; no lo pases como argumento ni lo escribas en el repositorio.
+1. Configura el endpoint privado y DNS según el procedimiento de Atlas.
+2. Comprueba resolución DNS y conectividad desde un workload de prueba.
+3. Crea un usuario de base de datos con permisos mínimos.
+4. Carga el URI privado en Secret Manager usando un archivo local protegido.
 
 ~~~bash
-gcloud secrets versions add quotes-api-mongo-uri   --project=manlab01   --data-file=/ruta/segura/mongo-uri.txt
+gcloud secrets versions add secret002 --project=manlab01 --data-file=/ruta/segura/mongo-uri.txt
 ~~~
 
-El archivo debe contener únicamente el URI de conexión y mantenerse fuera del repositorio. El manifiesto SecretProviderClass lee la versión latest como archivo para la API.
+No pases el URI como argumento ni lo escribas en el repositorio. El manifiesto SecretProviderClass monta la versión latest como archivo para la API.
 
 ## 5. CI/CD
 
-El workflow está en .github/workflows/deploy.yml. Valida el código y construye la imagen en cada push a feature/kambista-platform. El despliegue queda protegido por la variable de repositorio DEPLOY_ENABLED=true para evitar intentos antes de que existan GKE, Artifact Registry, WIF y el secreto.
+El workflow está en `.github/workflows/deploy.yml`. Valida el código y construye la imagen en cada push a la rama configurada `feature/kambista-platform`. El despliegue queda protegido por la variable `DEPLOY_ENABLED=true`.
 
 Antes de habilitar el despliegue:
 
 - Ejecuta Terraform y verifica los outputs del proveedor WIF y la cuenta de servicio.
-- Comprueba que la condición OIDC confía en este repositorio y rama.
-- Comprueba que el Service Account tenga solo los permisos necesarios.
+- Comprueba que la condición OIDC confía únicamente en este repositorio y rama.
+- Comprueba los permisos mínimos de la Service Account.
 - Carga el secreto MongoDB y verifica PSC/DNS.
-- Configura la variable de repositorio PUBLIC_URL con https:// seguido del output gateway_hostname, después de verificar el certificado.
-- Configura DEPLOY_ENABLED=true.
+- Configura `PUBLIC_URL` con la URL HTTPS verificada.
+- Configura `DEPLOY_ENABLED=true`.
 
-El workflow publica las etiquetas sha-<commit> y latest en Artifact Registry y aplica k8s/base mediante Kustomize. El smoke test público se ejecuta cuando PUBLIC_URL está configurada.
+El workflow publica etiquetas sha-<commit> y latest en `registry002` y aplica `k8s/base` mediante Kustomize.
 
 ## 6. Acceso al clúster y verificación
 
 ~~~bash
-gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab01
+gcloud container clusters get-credentials gke002 --region us-central1 --project manlab01
 
 kubectl get pods,svc,ingress -A
 kubectl get gateway,httproute -n quotes
@@ -147,31 +166,27 @@ kubectl rollout status deployment/quotes-api -n quotes
 kubectl rollout status deployment/nginx -n quotes
 ~~~
 
-El proyecto utiliza Gateway API; por ello, además del comando de evidencia solicitado, verifica Gateway y HTTPRoute. El manifiesto configura HTTP→HTTPS redirect y un listener HTTPS con certificado SSL administrado por Google. No declares el servicio listo hasta comprobar que el certificado está activo y curl valida la cadena.
+La solución utiliza Gateway API; verifica también Gateway y HTTPRoute. No declares el servicio listo hasta comprobar que el certificado está activo y curl valida la cadena.
 
 ## 7. Pruebas funcionales
-
-Cuando exista una URL HTTPS real:
 
 ~~~bash
 PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
 curl --fail --show-error "$PUBLIC_URL/health"
 curl --fail --show-error "$PUBLIC_URL/quotes"
-
-curl --fail --show-error -X POST "$PUBLIC_URL/quotes"   -H 'Content-Type: application/json'   -d '{"pair":"USD/PEN","buy":3.70,"sell":3.75}'
 ~~~
 
-No sustituyas la URL por una dirección inventada. Guarda las respuestas reales en docs/evidencia/.
+No sustituyas la URL por una dirección inventada. Guarda las respuestas reales en `docs/evidencia/`.
 
 ## 8. Observabilidad
 
-El módulo de Monitoring crea un dashboard con CPU, memoria y reinicios de contenedores, además de una política de alerta por reinicios de contenedores en el namespace quotes. Estas vistas solo tendrán series de datos cuando el clúster y los workloads estén desplegados y generen telemetría.
+El módulo de Monitoring crea un dashboard con CPU, memoria y reinicios de contenedores, además de una política de alerta por reinicios en el namespace quotes. Las series solo estarán disponibles cuando GKE y los workloads estén desplegados y emitan telemetría.
 
-Configura un canal de notificación y verifica su recepción como paso operativo adicional. Una política creada sin canal no equivale a una notificación comprobada.
+Configura un canal de notificación y verifica su recepción. Una política creada sin canal no equivale a una notificación comprobada.
 
 ## 9. Destrucción y costos
 
-No destruyas recursos antes de que Kambista confirme la recepción de la entrega y termine la ventana de revisión de 48 horas. Después, revisa el plan de destrucción y elimina únicamente recursos del challenge.
+No destruyas recursos antes de completar la ventana de evaluación de 48 horas y obtener autorización. Después, revisa el plan de destrucción y elimina únicamente recursos administrados por el estado de Terraform.
 
 ~~~bash
 terraform -chdir=terraform plan -destroy -var-file=terraform.tfvars
@@ -180,10 +195,10 @@ terraform -chdir=terraform plan -destroy -var-file=terraform.tfvars
 Solo con aprobación explícita:
 
 ~~~bash
-terraform -chdir=terraform destroy -var-file=terraform.tfvars
+terraform -chdir=terraform apply -destroy -var-file=terraform.tfvars
 ~~~
 
-La arquitectura incluye GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado SSL, Cloud NAT, PSC, Artifact Registry y MongoDB Atlas; varios componentes generan cargos continuos. Revisa el costo estimado y el presupuesto antes de provisionar. No asumas que los créditos promocionales equivalen a un presupuesto operativo gratuito.
+La arquitectura incluye GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado SSL, Cloud NAT, PSC, Artifact Registry y MongoDB Atlas; varios componentes generan cargos continuos. Revisa costo estimado, créditos y presupuesto antes de provisionar.
 
 ## Estado de cumplimiento
 
