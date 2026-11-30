@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "Google Cloud project ID where the dedicated challenge network will be created."
+  description = "Google Cloud project ID where the dedicated network will be created."
   type        = string
 
   validation {
@@ -9,7 +9,7 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "Google Cloud region for the challenge subnet."
+  description = "Region for the dedicated subnet and regional network resources."
   type        = string
 }
 
@@ -19,12 +19,22 @@ variable "network_name" {
 }
 
 variable "subnetwork_name" {
-  description = "Name of the regional subnet dedicated to the challenge."
+  description = "Name of the dedicated regional subnet."
+  type        = string
+}
+
+variable "router_name" {
+  description = "Name of the Cloud Router."
+  type        = string
+}
+
+variable "nat_name" {
+  description = "Name of the Cloud NAT configuration."
   type        = string
 }
 
 variable "primary_ipv4_cidr" {
-  description = "Primary IPv4 CIDR for the regional subnet. Must not overlap with connected networks."
+  description = "Primary IPv4 CIDR for the regional subnet."
   type        = string
 }
 
@@ -41,25 +51,25 @@ variable "services_ipv4_cidr" {
 variable "pods_secondary_range_name" {
   description = "Name of the subnet secondary range for GKE Pods."
   type        = string
-  default     = "gke-pods"
+  default     = "pods002"
 }
 
 variable "services_secondary_range_name" {
   description = "Name of the subnet secondary range for Kubernetes Services."
   type        = string
-  default     = "gke-services"
+  default     = "services002"
 }
 
 variable "psc_endpoint_name" {
-  description = "Name of the regional Private Service Connect consumer endpoint."
+  description = "Name of the regional Private Service Connect forwarding rule."
   type        = string
-  default     = "atlas-psc-endpoint"
+  default     = "psc002-endpoint"
 }
 
 variable "psc_endpoint_address_name" {
-  description = "Name of the reserved internal address for the Atlas PSC endpoint."
+  description = "Name of the reserved internal address for the PSC endpoint."
   type        = string
-  default     = "atlas-psc-ip"
+  default     = "psc002-ip"
 }
 
 variable "psc_service_attachment" {
