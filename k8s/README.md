@@ -1,12 +1,12 @@
-# Kubernetes manifests — Kambista Cloud Challenge
+# Kubernetes manifests — quotes-api
 
-This directory contains the Kubernetes workload definitions for the challenge. These files are source configuration only; they have not been applied to a cluster.
+This directory contains Kubernetes workload definitions. These files are source configuration only; they have not been applied to a cluster.
 
 ## Workload topology
 
 `Gateway (GKE Gateway API) → Nginx Service → Nginx Deployment → quotes-api Service → quotes-api Deployment → MongoDB Atlas`
 
-MongoDB is external to the cluster by design. The application receives `MONGO_URI` from a Kubernetes Secret named `quotes-api-secrets`, key `MONGO_URI`. The secret value must be provisioned from Google Secret Manager through the approved secret-delivery mechanism. Never commit a Secret manifest containing credentials.
+MongoDB is external to the cluster by design. The application receives its MongoDB URI from Google Secret Manager through the GKE Secret Manager add-on and a SecretProviderClass. The CSI volume mounts the secret as a read-only file at `/var/run/secrets/mongodb/MONGO_URI`. No Kubernetes Secret containing the URI is created by these manifests.
 
 ## Included resources
 
@@ -16,39 +16,42 @@ MongoDB is external to the cluster by design. The application receives `MONGO_UR
 - CPU-based HorizontalPodAutoscaler (2–5 replicas, 70% target).
 - Nginx unprivileged Deployment with two replicas, ConfigMap-based reverse-proxy configuration, health endpoint and ClusterIP Service.
 - Gateway API Gateway and HTTPRoute for the GKE global external managed GatewayClass.
+- SecretProviderClass `quotes-api-secrets` for the GKE Secret Manager CSI integration.
 
 ## Image
 
 Kustomize rewrites the local image reference to:
 
-`us-central1-docker.pkg.dev/manlab02/kambista-challenge/quotes-api:REPLACE_WITH_COMMIT_SHA`
+`us-central1-docker.pkg.dev/manlab01/registry002/quotes-api:REPLACE_WITH_COMMIT_SHA`
 
-Replace the tag with an immutable image tag produced by CI/CD before deployment. The Artifact Registry repository must exist first.
+Replace the tag with an immutable image tag produced by CI/CD before deployment. The Artifact Registry repository `registry002` must exist first.
 
 ## Probes
 
 The application contract documents `/health` for liveness and `/ready` for readiness. The startup probe uses a TCP socket so a slow MongoDB connection does not prevent the Node process from completing startup.
 
-Note: the current `/health` implementation returns HTTP 503 when MongoDB is disconnected. Kubernetes will therefore restart the container after repeated liveness failures during a sustained MongoDB outage. This follows the challenge's supplied app contract; if avoiding restarts during database outages is preferred, change the application health contract in a separately reviewed code change.
+Note: the current `/health` implementation returns HTTP 503 when MongoDB is disconnected. Kubernetes uses the TCP startup/liveness probe and the `/ready` HTTP readiness probe, so a database outage does not by itself trigger liveness restarts.
 
 Nginx exposes `/healthz` locally and forwards all other paths to `quotes-api:3000`.
 
 ## Secret prerequisite
 
-Before creating the Deployment, provision a Secret named `quotes-api-secrets` in namespace `quotes` with key `MONGO_URI`. Its value must be sourced securely from Secret Manager and must point to the approved MongoDB Atlas private endpoint. No secret value is stored in this repository.
+Before creating the Deployment, create a Secret Manager version in project `manlab01`, secret ID `secret002`. The SecretProviderClass reads the latest version and mounts it as the file `MONGO_URI` in the quotes-api container. The Terraform identity module grants the GKE workload principal access to this one secret.
+
+Never commit the secret value or place it in Terraform variables, Kubernetes manifests, GitHub Actions logs or shell command arguments.
 
 ## Gateway and cost warning
 
-Applying `gateway.yaml` causes GKE Gateway to provision Google Cloud load-balancing resources and can incur charges. The manifest currently defines HTTP only. HTTPS, managed certificate configuration, DNS and domain ownership must be completed before public production exposure. Do not apply this manifest until the Terraform infrastructure, budget controls, certificate strategy and estimated costs have been reviewed and explicitly approved.
+Applying `gateway.yaml` causes GKE Gateway to provision Google Cloud load-balancing resources and can incur charges. The manifest configures HTTP→HTTPS redirect and an HTTPS listener using the Google-managed certificate `cert002` and global static IP `ip002`. Wait until the Gateway is PROGRAMMED and the certificate is ACTIVE before publishing the URL.
 
 ## Validation
 
-From the repository root, after installing a Kubernetes schema validator or obtaining a target GKE cluster:
+From the repository root:
 
-```bash
+~~~bash
 kubectl kustomize k8s/base
 kubectl apply --dry-run=client -k k8s/base
-```
+~~~
 
 A client-side dry run does not prove that the target GKE cluster supports the GatewayClass or has all required APIs enabled. Validate against the target cluster before applying.
 
