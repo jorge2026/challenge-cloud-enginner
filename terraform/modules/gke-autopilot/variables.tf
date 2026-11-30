@@ -43,3 +43,9 @@ variable "master_ipv4_cidr" {
     error_message = "master_ipv4_cidr must be a valid IPv4 /28 CIDR."
   }
 }
+
+variable "deletion_protection" {
+  description = "Protect the GKE cluster from accidental deletion."
+  type        = bool
+  default     = true
+}
