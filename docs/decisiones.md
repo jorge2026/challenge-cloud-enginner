@@ -84,15 +84,18 @@ El dashboard presenta CPU, memoria y reinicios de contenedores del namespace quo
 
 **Corrección de configuración:** Autopilot requiere componentes de Monitoring explícitamente habilitados. La configuración activa métricas de sistema y workload utilizadas por el dashboard.
 
-**Pendiente:** validar que las series aparezcan después del despliegue, configurar canal de notificación y probar el ciclo de alerta.
+**Notificación:** Terraform crea un canal de correo `email-alerts002` para `jrn.01@outlook.com` y lo asocia a la alerta de reinicios. El destinatario debe completar cualquier verificación que solicite Google y se debe probar una notificación real después del despliegue. Las series solo estarán disponibles cuando GKE y los workloads emitan telemetría.
 
 ## 9. Costos y créditos
 
 El enunciado menciona USD 300 en créditos gratuitos para cuentas nuevas elegibles. El documento interno de FinOps fija un objetivo de gasto más conservador de USD 30 para el horizonte del ejercicio. No son el mismo concepto: se debe confirmar saldo, elegibilidad, facturación y estimación de recursos antes de crear GKE, NAT, Gateway, PSC y Atlas.
 
-## 10. Fuera de alcance / fase 2
+## 10. Seguridad perimetral y bonus
 
-- Cloud Armor/WAF.
+**Cloud Armor:** se incluye como bonus. Terraform crea la política global `armor002` con reglas WAF OWASP CRS 4.22 para SQLi y XSS a sensibilidad 1. Kubernetes la asocia al Service `nginx` mediante `GCPBackendPolicy/backend-security-002`. Verificar `Attached=True` y revisar falsos positivos tras el despliegue.
+
+## 11. Fuera de alcance / fase 2
+
 - Helm o GitOps con ArgoCD/Flux.
 - Pruebas de carga con k6 y evidencia de HPA.
 - Backups automatizados adicionales a los mecanismos contratados de Atlas.
