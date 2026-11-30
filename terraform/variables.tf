@@ -95,3 +95,39 @@ variable "cluster_deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "enable_project_budget" {
+  description = "Create a project-scoped Cloud Billing budget after confirming billing currency and permissions."
+  type        = bool
+  default     = false
+}
+
+variable "billing_account_id" {
+  description = "Billing account ID used for the project-scoped budget. Keep unset until the budget is enabled."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = !var.enable_project_budget || (var.billing_account_id != null && length(trimspace(var.billing_account_id)) > 0)
+    error_message = "billing_account_id is required when enable_project_budget is true."
+  }
+}
+
+variable "billing_currency_code" {
+  description = "ISO 4217 billing currency code, confirmed from the billing account before enabling the budget."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = !var.enable_project_budget || (var.billing_currency_code != null && can(regex("^[A-Z]{3}$", var.billing_currency_code)))
+    error_message = "Set billing_currency_code to the confirmed three-letter billing currency before enabling the budget."
+  }
+}
+
+variable "monthly_budget_amount_units" {
+  description = "Whole currency units for the monthly project budget. Use 450 only if the billing currency is PEN; otherwise set the equivalent of S/ 450."
+  type        = string
+  default     = "450"
+}
