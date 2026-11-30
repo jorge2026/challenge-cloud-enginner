@@ -171,7 +171,7 @@ El service attachment GCP de Atlas ya fue suministrado: `projects/p-mqfn0qumkvd4
 
 Verificar:
 - Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado en la última inspección).
-- Service attachment Atlas suministrado y verificado con PSC port mapping habilitado.
+- Service attachment Atlas suministrado; verificar en Atlas que PSC port mapping esté habilitado.
 - PSC consumer forwarding rule creada y con estado `ACCEPTED` (validar con `terraform output atlas_psc_connection_status`).
 - DNS privado resuelve al endpoint privado esperado.
 - La API puede leer quotes y crear una cotización.
