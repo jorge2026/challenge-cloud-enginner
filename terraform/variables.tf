@@ -86,9 +86,8 @@ variable "psc_service_attachment" {
 }
 
 variable "notification_email" {
-  description = "Email address that receives Cloud Monitoring alert notifications."
+  description = "Email address that receives Cloud Monitoring alert notifications; set it in the ignored local terraform.tfvars."
   type        = string
-  default     = "jrn.01@outlook.com"
 }
 
 variable "cluster_deletion_protection" {
