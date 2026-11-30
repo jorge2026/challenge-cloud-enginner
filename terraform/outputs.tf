@@ -87,3 +87,8 @@ output "cloud_armor_policy_name" {
   description = "Global Cloud Armor backend security policy name for the public Gateway."
   value       = module.public_edge.cloud_armor_policy_name
 }
+
+output "monitoring_notification_channel_name" {
+  description = "Cloud Monitoring email notification channel resource name."
+  value       = module.monitoring.notification_channel_name
+}
