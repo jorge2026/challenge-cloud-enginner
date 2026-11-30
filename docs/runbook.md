@@ -223,7 +223,7 @@ No considerar el backend protegido hasta confirmar que la política está adjunt
 
 Los costos de GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
 
-No destruir recursos antes de completar la ventana de revisión de 48 horas y obtener autorización. Después, revisar un plan de destrucción y eliminar solo recursos administrados por el estado correspondiente.
+No destruir recursos antes de completar la ventana de revisión de 48 horas y obtener autorización. El clúster GKE tiene deletion_protection=true por defecto. Para un teardown autorizado, generar y revisar el plan con -var="cluster_deletion_protection=false"; aplicar únicamente si el plan afecta solo recursos administrados por este estado.
 
 ## 15. Evidencias de entrega
 
