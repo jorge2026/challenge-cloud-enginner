@@ -15,7 +15,7 @@ flowchart TB
           api["quotes-api Deployment<br/>2 réplicas mínimas + HPA"]
           nginx --> api
         end
-        psc["PSC consumer endpoint psc002-ip<br/>Atlas PSC-aware SRV DNS"]
+        psc["PSC consumer endpoint psc002-endpoint / psc002-ip<br/>Atlas service attachment supplied; verify port mapping + ACCEPTED"]
       end
       gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP redirect → HTTPS"]
       armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi + XSS"]
@@ -24,7 +24,7 @@ flowchart TB
       sm["Secret Manager secret002<br/>MongoDB URI"]
       mon["Cloud Logging + Cloud Monitoring<br/>Managed Prometheus, dashboard y alerta"]
     end
-    atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>PSC port mapping pendiente"]
+    atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>service attachment recibido; port mapping y conexión pendientes de verificar"]
 
     client --> gw
     ip -.-> gw
@@ -44,7 +44,7 @@ flowchart TB
 2. **Redirección:** el listener HTTP/80 usa una HTTPRoute con RequestRedirect hacia HTTPS.
 3. **Proxy:** Nginx recibe el tráfico HTTPS ya terminado en el Gateway y lo reenvía al Service interno quotes-api, conservando Host, X-Forwarded-For y X-Forwarded-Proto.
 4. **API:** Node.js/Express se ejecuta en GKE Autopilot con dos réplicas mínimas, probes, límites de recursos y HPA.
-5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. El clúster existente Cluster01 es Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7. La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en `vpc002` y el service attachment generado por Atlas. El forwarding rule, estado PSC y cadena de conexión privada todavía deben verificarse.
+5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. El clúster existente Cluster01 es Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7. La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en `vpc002` y el service attachment generado por Atlas. El service attachment de Atlas ya fue suministrado. Terraform configura el forwarding rule consumidor; todavía deben verificarse el port mapping en Atlas, el estado PSC ACCEPTED, el DNS privado y la cadena de conexión privada.
 6. **Secretos:** Secret Manager guarda el URI. El GKE Secret Manager add-on lo monta como archivo mediante SecretProviderClass; no se guarda el valor en Git ni en un Kubernetes Secret.
 7. **Entrega:** GitHub Actions usa OIDC y Workload Identity Federation para publicar la imagen en `registry002` y aplicar Kustomize en GKE.
 8. **Operación:** Cloud Logging recoge logs de GKE; Managed Prometheus y Cloud Monitoring proporcionan métricas, dashboard y alerta.
