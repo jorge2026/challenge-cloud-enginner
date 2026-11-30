@@ -10,7 +10,7 @@ The root module composes six modules:
 - gke-autopilot: regional GKE Autopilot cluster `gke002`, private nodes, VPC-native IP allocation, Workload Identity, Gateway API and the managed Secret Manager add-on. Monitoring components are explicitly enabled for Autopilot and the dashboard. GKE deletion protection is enabled by default; disable it only for an approved teardown.
 - artifact-registry: regional private Docker repository `registry002` for quotes-api, with writer access scoped to the CI service account.
 - identity-security: Secret Manager secret metadata `secret002` and workload access, GitHub OIDC Workload Identity Federation, and restricted deployer service account `sa-deployer002`.
-- monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, an alert policy for repeated restarts in the quotes namespace, and an email notification channel `email-alerts002` for `jrn.01@outlook.com`. Verify the channel if Google requests it.
+- monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, an alert policy for repeated restarts in the quotes namespace, and an email notification channel `email-alerts002` whose recipient is supplied through the ignored local variable `notification_email`. Verify the channel if Google requests it.
 - public-edge: global static IPv4 address `ip002`, Google-managed Compute Engine SSL certificate `cert002`, and global Cloud Armor backend security policy `armor002` for the GKE external Gateway.
 
 ## Repository layout
@@ -79,7 +79,7 @@ The workflow validates and builds the app on pushes to the configured branch. Pu
 
 ## Monitoring
 
-The monitoring module provisions a Cloud Monitoring dashboard with CPU, memory and restart charts, an alert policy for repeated container restarts in namespace quotes, and an email notification channel `email-alerts002` for `jrn.01@outlook.com`. These resources do not produce workload time series until GKE workloads are deployed and emitting metrics. Complete email verification if required and test delivery before calling alerting operational.
+The monitoring module provisions a Cloud Monitoring dashboard with CPU, memory and restart charts, an alert policy for repeated container restarts in namespace quotes, and an email notification channel `email-alerts002` whose recipient is supplied through the ignored local variable `notification_email`. These resources do not produce workload time series until GKE workloads are deployed and emitting metrics. Complete email verification if required and test delivery before calling alerting operational.
 
 ## Prerequisites
 
