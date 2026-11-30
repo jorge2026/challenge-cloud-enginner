@@ -17,6 +17,6 @@ cluster_name = "kambista-gke-autopilot"
 # Provisional GKE control-plane /28 — do not use until overlap checks are complete.
 master_ipv4_cidr = "172.16.0.0/28"
 
-# Keep null until MongoDB Atlas creates the GCP private endpoint and provides
-# the service attachment URI for this project and region.
+# Keep null until Atlas creates the GCP endpoint service with PSC port mapping
+# enabled and provides its service attachment URI for CENTRAL_US.
 psc_service_attachment = null
