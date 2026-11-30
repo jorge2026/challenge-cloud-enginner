@@ -14,17 +14,17 @@ output "network_self_link" {
 }
 
 output "subnetwork_id" {
-  description = "Fully-qualified ID of the regional challenge subnet."
+  description = "Fully-qualified ID of the regional subnet."
   value       = google_compute_subnetwork.this.id
 }
 
 output "subnetwork_name" {
-  description = "Name of the regional challenge subnet."
+  description = "Name of the regional subnet."
   value       = google_compute_subnetwork.this.name
 }
 
 output "subnetwork_self_link" {
-  description = "Self link of the regional challenge subnet."
+  description = "Self link of the regional subnet."
   value       = google_compute_subnetwork.this.self_link
 }
 
