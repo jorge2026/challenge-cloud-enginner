@@ -82,3 +82,8 @@ output "gateway_ssl_certificate_name" {
   description = "Google-managed SSL certificate attached by GKE Gateway."
   value       = module.public_edge.gateway_certificate_name
 }
+
+output "cloud_armor_policy_name" {
+  description = "Global Cloud Armor backend security policy name for the public Gateway."
+  value       = module.public_edge.cloud_armor_policy_name
+}
