@@ -3,7 +3,6 @@ resource "google_compute_global_address" "gateway" {
   name         = var.gateway_ip_name
   address_type = "EXTERNAL"
   ip_version   = "IPV4"
-  network_tier = "PREMIUM"
 }
 
 locals {
