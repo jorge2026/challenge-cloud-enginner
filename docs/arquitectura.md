@@ -71,7 +71,7 @@ flowchart TB
 
 - Los nodos de GKE usan IP privada. El endpoint del plano de control está habilitado públicamente y se controla con IAM.
 - El URI de MongoDB no se guarda en Git ni en manifiestos Kubernetes.
-- Cloud Armor bloquea coincidencias de las reglas WAF SQLi/XSS con HTTP 403; sensibilidad 1. La prueba de bloqueo y el análisis de falsos positivos deben adjuntarse como evidencia antes de afirmar efectividad frente a ataques.
+- Cloud Armor está configurado para rechazar con HTTP 403 las coincidencias de las reglas WAF SQLi/XSS, sensibilidad 1. La respuesta real y los falsos positivos deben comprobarse con pruebas y evidencia antes de afirmar efectividad frente a ataques.
 - No se configuraron rate limiting, protección avanzada de bots ni Adaptive Protection.
 - La VPC preexistente vpc001 no se modifica.
 - MongoDB Atlas es externo a Terraform; su ciclo de vida y backups se gestionan por separado.
