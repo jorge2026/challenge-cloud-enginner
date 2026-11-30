@@ -63,7 +63,8 @@ resource "google_container_cluster" "this" {
 
   resource_labels = {
     application = "quotes-api"
-    managed_by  = "terraform"
     environment = "dev"
+    managed_by  = "terraform"
+    owner       = "platform"
   }
 }
