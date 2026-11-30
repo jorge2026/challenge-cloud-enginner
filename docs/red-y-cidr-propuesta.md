@@ -30,7 +30,7 @@ Los cuatro rangos propuestos no se solapan entre sí. El inventario consultado e
 - Private Google Access, sujeto a necesidad de los workloads.
 - Reglas de firewall de mínimo privilegio.
 - Endpoint PSC consumidor para MongoDB Atlas, condicionado a compatibilidad regional y plan contratado.
-- Cloud DNS privado para resolver el hostname privado de Atlas.
+- Usar la cadena SRV privada PSC-aware que genera Atlas; no crear una zona Cloud DNS manual salvo que las instrucciones específicas del endpoint lo requieran.
 - Cloud NAT da egreso general a nodos privados si lo requieren; no participa en el camino de Atlas por PSC.
 
 ## Topología de tráfico
