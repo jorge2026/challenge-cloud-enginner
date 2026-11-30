@@ -1,14 +1,14 @@
 # Diseño preliminar de red — Kambista Cloud Challenge
 
-**Proyecto:** `manlab02`  
+**Proyecto:** `manlab01`  
 **Región:** `us-central1`  
 **Estado:** propuesta lista para validación final; no desplegada.
 
-manlab02 está asociado a manlab03 como proyecto de servicio de Shared VPC. Se usará una VPC independiente definida en manlab02, no una subred compartida. Google Cloud permite redes independientes en proyectos de servicio y estas no se comparten con el host. No se modifica manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
+manlab01 ya contiene la VPC `vpc001` en `us-east1`. El inventario entregado muestra las subredes `10.37.0.0/24`, `10.37.2.0/24` y `10.37.3.0/24`, además de `10.37.1.0/24` reservado con propósito `VPC_PEERING`. También existe el Cloud Router `craws01` y dos direcciones IP externas en uso. El challenge creará una VPC independiente en `us-central1`; no reutilizará ni modificará esos recursos.
 
 ## Objetivo
 
-Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar redes preexistentes. El inventario inicial reportó cero VPC y cero subredes en el proyecto, pero los rangos propuestos deben validarse también contra redes conectadas, rangos de servicios y el modelo de conectividad elegido para MongoDB Atlas.
+Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar redes preexistentes. El inventario confirma recursos de red preexistentes en `us-east1`. Los rangos propuestos para el challenge no se solapan con los rangos `10.37.x.0/24` conocidos, pero siguen siendo provisionales hasta inspeccionar peerings, Cloud Router/NAT, rutas híbridas y rangos de servicios conectados.
 
 ## Propuesta inicial de direccionamiento
 
@@ -20,7 +20,7 @@ Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar re
 | GKE control plane | `172.16.0.0/28` | Provisional |
 | PSC endpoint | IP interna reservada dentro de la subred primaria | Por definir |
 
-Los cuatro rangos propuestos no se solapan entre sí. El inventario consultado en manlab02 no mostró VPC, subredes, rutas, peerings, VPN ni Interconnect existentes. Antes del apply, confirmar que no se conectará esta VPC con rangos corporativos/híbridos que se solapen. PSC no establece VPC peering con la red productora de Atlas; se usa un endpoint consumidor en la subred del challenge.
+Los cuatro rangos propuestos no se solapan entre sí ni con los rangos `10.37.0.0/24`, `10.37.1.0/24`, `10.37.2.0/24` y `10.37.3.0/24` informados para `vpc001`. La ausencia de solapamiento con otras redes conectadas aún no está demostrada: inspeccionar peerings, rutas, Cloud Router/NAT, VPN e Interconnect antes del apply. PSC no establece VPC peering con la red productora de Atlas; se usa un endpoint consumidor en la subred del challenge.
 
 ## Componentes de red previstos
 
