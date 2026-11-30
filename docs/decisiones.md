@@ -1,12 +1,12 @@
-# Decisiones técnicas — Kambista Cloud Engineer Challenge
+# Decisiones técnicas — Cloud Platform
 
 > Las decisiones describen el diseño seleccionado. Los componentes marcados como pendientes no deben presentarse como desplegados.
 
 ## 1. GKE Autopilot frente a Standard
 
-**Decisión:** GKE Autopilot regional en us-central1.
+**Decisión:** GKE Autopilot regional en us-central1, con identificador `gke002`.
 
-**Motivo:** el reto contiene una API pequeña y stateless. Autopilot reduce la carga operativa de gestionar node pools, upgrades y capacidad de nodos, permitiendo concentrarse en manifiestos, seguridad y despliegue.
+**Motivo:** la API es pequeña y stateless. Autopilot reduce la carga operativa de gestionar node pools, upgrades y capacidad de nodos, permitiendo concentrarse en manifiestos, seguridad y despliegue.
 
 **Trade-offs:**
 - Menos control sobre nodos y configuración del plano de cómputo.
@@ -18,7 +18,7 @@
 
 **Decisión:** MongoDB Atlas fuera del clúster, con conectividad privada PSC como objetivo.
 
-**Motivo:** separar la base de datos con estado del ciclo de vida de la API y evitar administrar StatefulSet, PVC, backups, upgrades y recuperación de MongoDB dentro del clúster del reto.
+**Motivo:** separar la base de datos con estado del ciclo de vida de la API y evitar administrar StatefulSet, PVC, backups, upgrades y recuperación de MongoDB dentro del clúster.
 
 **Trade-offs:**
 - Atlas puede añadir un costo de servicio independiente y requisitos de plan/región para PSC.
@@ -28,65 +28,67 @@
 
 **Estado verificado:** el proyecto Atlas `challenge` contiene `Cluster01`, tipo Dedicated M10, proveedor GCP, región Atlas `CENTRAL_US` (Iowa / GCP `us-central1`), MongoDB 9.0.7 y no pausado. El acceso desde la integración Atlas fue exitoso.
 
-**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC de manlab01. El endpoint service y su URI todavía no están creados.
+**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC `vpc002` de manlab01. El endpoint service y su URI todavía no están creados.
 
 ## 3. Región y topología
 
-**Decisión:** us-central1 para VPC, GKE, Artifact Registry y el endpoint PSC consumidor.
+**Decisión:** us-central1 para VPC, GKE, Artifact Registry y endpoint PSC consumidor.
 
 **Motivo:** mantener los componentes de aplicación y el endpoint privado en una región común, simplificando latencia y operación.
 
-**Trade-offs:** la región debe ser compatible con el clúster Atlas y sus capacidades PSC. La elección no implica que el clúster Atlas ya exista en esa región.
+**Trade-offs:** la región debe ser compatible con el clúster Atlas y sus capacidades PSC.
 
 ## 4. Red dedicada
 
-**Decisión:** crear una VPC custom-mode independiente dentro de manlab01, con una subred regional y rangos secundarios separados para Pods y Services.
+**Decisión:** crear la VPC custom-mode independiente `vpc002` dentro de manlab01, con subnet regional `subnet002` y rangos secundarios separados para Pods y Services.
 
-manlab01 ya contiene la VPC existente vpc001 en us-east1, con subredes 10.37.0.0/24, 10.37.2.0/24 y 10.37.3.0/24, además del rango 10.37.1.0/24 reservado para VPC Peering. El reto creará una VPC independiente nueva en us-central1 y no reutilizará ni modificará vpc001, sus rutas, el router craws01 ni las IP públicas existentes. Antes de aprobar los rangos se debe inspeccionar el estado de peerings, Cloud NAT y conectividad híbrida.
+manlab01 ya contiene la VPC `vpc001` en us-east1, con subredes `10.37.0.0/24`, `10.37.2.0/24` y `10.37.3.0/24`, además del rango `10.37.1.0/24` reservado para VPC Peering. La nueva VPC no reutilizará ni modificará `vpc001`, sus rutas, el router `craws01` ni las IP públicas existentes.
 
-**Direccionamiento:** los CIDR del archivo terraform.tfvars.example son ejemplos provisionales. No ejecutar apply hasta que los rangos estén aprobados para esta VPC independiente y se confirme que no se crearán peering o conexiones híbridas que introduzcan solapamientos.
+**Direccionamiento:** los CIDR del archivo terraform.tfvars.example fueron contrastados con los rangos conocidos. Confirmar rutas corporativas, VPN, Interconnect y futuras conexiones antes de apply.
 
 ## 5. Exposición y Nginx
 
-**Decisión:** GKE Gateway API con la clase gke-l7-global-external-managed y Nginx como reverse proxy interno delante de quotes-api.
+**Decisión:** GKE Gateway API con la clase `gke-l7-global-external-managed` y Nginx como reverse proxy interno delante de quotes-api.
 
-**TLS:** Terraform reserva una IP global y crea un recurso Google-managed Compute Engine SSL certificate. GKE Gateway lo consume mediante la opción networking.gke.io/pre-shared-certs del listener HTTPS. El hostname se genera con sslip.io usando la IP reservada, conforme a la alternativa de hostname dinámico contemplada por el reto.
+**TLS:** Terraform reserva la IP global `ip002` y crea el certificado SSL administrado por Google `cert002`. GKE Gateway lo consume mediante `networking.gke.io/pre-shared-certs`. El hostname se genera con sslip.io.
 
 **Trade-offs y pendientes:**
 - La emisión del certificado depende de que el hostname resuelva a la IP global del balanceador y de que Google complete la validación.
-- El certificado puede permanecer en PROVISIONING durante la reconciliación; no declarar HTTPS listo hasta verlo ACTIVE y validar curl.
+- El certificado puede permanecer en PROVISIONING; no declarar HTTPS listo hasta verlo ACTIVE y validar curl.
 - HTTP/80 se redirige a HTTPS/443 mediante HTTPRoute.
 - El Gateway externo, la IP global y el certificado asociado pueden generar cargos.
 
 ## 6. Secretos e identidades
 
-**Decisión:** Secret Manager con el add-on de GKE Secret Manager y Workload Identity para el ServiceAccount de Kubernetes quotes/quotes-api.
+**Decisión:** Secret Manager con el add-on de GKE Secret Manager y Workload Identity para el ServiceAccount de Kubernetes `quotes/quotes-api`.
 
 El URI de MongoDB se monta como archivo de solo lectura. El valor secreto no se gestiona en Terraform, YAML, GitHub Secrets ni en el repositorio.
 
-GitHub Actions usa Workload Identity Federation y una cuenta de servicio dedicada, sin claves JSON.
+GitHub Actions usa Workload Identity Federation y una cuenta de servicio dedicada `sa-deployer002`, sin claves JSON.
 
-**Pendiente:** revisar que los permisos efectivos sean mínimos y que la identidad de GitHub pueda desplegar únicamente lo necesario.
+**Corrección de dependencia:** el módulo de identidad depende explícitamente del módulo GKE. El pool de Workload Identity de GKE debe existir antes de conceder al principal Kubernetes acceso a Secret Manager.
 
 ## 7. CI/CD
 
-**Decisión:** GitHub Actions en feature/kambista-platform.
+**Decisión:** GitHub Actions en la rama configurada `feature/kambista-platform`.
 
-El workflow valida sintaxis y construye la imagen. La publicación y el despliegue se mantienen protegidos por la variable de repositorio DEPLOY_ENABLED=true hasta que GKE, GKE Gateway, Artifact Registry, WIF, Secret Manager y la conectividad de Atlas estén listos.
+El workflow valida sintaxis y construye la imagen. La publicación y el despliegue se mantienen protegidos por la variable de repositorio `DEPLOY_ENABLED=true` hasta que GKE, Gateway, Artifact Registry, WIF, Secret Manager y la conectividad de Atlas estén listos.
 
-Las etiquetas de imagen son sha-<commit> y latest. La rama de confianza debe coincidir con la condición OIDC de Terraform.
+La imagen se publica en Artifact Registry `registry002` con etiquetas sha-<commit> y latest. La rama de confianza debe coincidir con la condición OIDC de Terraform.
 
 ## 8. Observabilidad
 
 **Decisión:** Cloud Logging nativo de GKE, Managed Prometheus y Cloud Monitoring.
 
-El dashboard propuesto presenta CPU, memoria y reinicios de contenedores del namespace quotes. La política de alerta detecta reinicios repetidos.
+El dashboard presenta CPU, memoria y reinicios de contenedores del namespace quotes. La política de alerta detecta reinicios repetidos.
+
+**Corrección de configuración:** Autopilot requiere componentes de Monitoring explícitamente habilitados. La configuración activa métricas de sistema y workload utilizadas por el dashboard.
 
 **Pendiente:** validar que las series aparezcan después del despliegue, configurar canal de notificación y probar el ciclo de alerta.
 
 ## 9. Costos y créditos
 
-El enunciado menciona USD 300 en créditos gratuitos para cuentas nuevas elegibles. El documento interno finops-y-proteccion.md fija un objetivo de gasto más conservador de USD 30 para el horizonte del reto. No son el mismo concepto: se debe confirmar saldo, elegibilidad, facturación y estimación de recursos antes de crear GKE, NAT, Gateway, PSC y Atlas.
+El enunciado menciona USD 300 en créditos gratuitos para cuentas nuevas elegibles. El documento interno de FinOps fija un objetivo de gasto más conservador de USD 30 para el horizonte del ejercicio. No son el mismo concepto: se debe confirmar saldo, elegibilidad, facturación y estimación de recursos antes de crear GKE, NAT, Gateway, PSC y Atlas.
 
 ## 10. Fuera de alcance / fase 2
 
