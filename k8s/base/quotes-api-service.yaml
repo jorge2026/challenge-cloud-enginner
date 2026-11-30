@@ -5,7 +5,7 @@ metadata:
   namespace: quotes
   labels:
     app.kubernetes.io/name: quotes-api
-    app.kubernetes.io/part-of: kambista-challenge
+    app.kubernetes.io/part-of: quotes-api
 spec:
   type: ClusterIP
   selector:
