@@ -11,6 +11,7 @@ Implementación del reto Cloud Engineer de Kambista. El objetivo es desplegar qu
 - Runbook operativo: [docs/runbook.md](docs/runbook.md)
 - Evidencias requeridas: [docs/evidencia/README.md](docs/evidencia/README.md)
 - Diseño de red: [docs/red-y-cidr-propuesta.md](docs/red-y-cidr-propuesta.md)
+- Procedimiento Atlas PSC: [docs/atlas-psc.md](docs/atlas-psc.md)
 - Controles de costos: [docs/finops-y-proteccion.md](docs/finops-y-proteccion.md)
 
 ## Stack seleccionado
