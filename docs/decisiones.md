@@ -26,7 +26,9 @@
 - Atlas no es creado por Terraform en este repositorio.
 - Los backups y la política de retención deben verificarse en Atlas y documentarse con la configuración real.
 
-**Condición pendiente:** el diseño elegido requiere un clúster Atlas en GCP us-central1 (o una región compatible) y un service attachment GCP de Atlas. Una implementación existente en AWS us-east-1 no sirve como endpoint PSC GCP; no reutilizar su URI AWS para esta arquitectura.
+**Estado verificado:** el proyecto Atlas `challenge` contiene `Cluster01`, tipo Dedicated M10, proveedor GCP, región Atlas `CENTRAL_US` (Iowa / GCP `us-central1`), MongoDB 9.0.7 y no pausado. El acceso desde la integración Atlas fue exitoso.
+
+**Condición pendiente:** crear el endpoint service GCP en Atlas con PSC port mapping habilitado, copiar el service attachment y conectarlo desde la VPC de manlab02. El endpoint service y su URI todavía no están creados.
 
 ## 3. Región y topología
 
@@ -38,9 +40,9 @@
 
 ## 4. Red dedicada
 
-**Decisión:** crear una VPC custom-mode nueva dentro de manlab02, con una subred regional y rangos secundarios separados para Pods y Services.
+**Decisión:** crear una VPC custom-mode independiente dentro de manlab02, con una subred regional y rangos secundarios separados para Pods y Services.
 
-No se conectará ni reutilizará Shared VPC, VPN, Interconnect ni redes de manlab03. No se modificará ningún recurso de ese proyecto.
+manlab02 figura como proyecto de servicio asociado a manlab03. Esto no impide crear una VPC independiente en manlab02: Google documenta que las redes definidas en un proyecto de servicio son redes independientes y no se comparten con el host. El reto usará esa VPC independiente; no se conectará a la Shared VPC ni se modificará ningún recurso de manlab03. Referencia: https://cloud.google.com/vpc/docs/shared-vpc#standalone-vpc-networks.
 
 **Direccionamiento:** los CIDR del archivo terraform.tfvars.example son ejemplos provisionales. No ejecutar apply hasta que los rangos estén aprobados para esta VPC independiente y se confirme que no se crearán peering o conexiones híbridas que introduzcan solapamientos.
 
