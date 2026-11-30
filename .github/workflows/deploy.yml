@@ -70,6 +70,13 @@ jobs:
           echo "Cloud deployment is intentionally disabled."
           echo "Set the repository variable DEPLOY_ENABLED=true only after GCP infrastructure, WIF, Artifact Registry, Secret Manager and GKE are ready."
 
+      - name: Validate deployment configuration
+        if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+        env:
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+        run: |
+          test -n "$PUBLIC_URL" || { echo "PUBLIC_URL must be configured before enabling deployment."; exit 1; }
+
       - name: Authenticate to Google Cloud using Workload Identity Federation
         if: ${{ vars.DEPLOY_ENABLED == 'true' }}
         id: auth
@@ -103,6 +110,10 @@ jobs:
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.AR_REPOSITORY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.AR_REPOSITORY }}/${{ env.IMAGE_NAME }}:latest
 
+      - name: Verify Cloud Armor policy exists
+        if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+        run: gcloud compute security-policies describe armor002 --project "$PROJECT_ID"
+
       - name: Get GKE credentials
         if: ${{ vars.DEPLOY_ENABLED == 'true' }}
         run: gcloud container clusters get-credentials "$CLUSTER_NAME" --region "$REGION" --project "$PROJECT_ID"
@@ -120,9 +131,9 @@ jobs:
           kubectl rollout status deployment/nginx -n quotes --timeout=300s
 
       - name: Public HTTPS smoke test
-        if: ${{ vars.DEPLOY_ENABLED == 'true' && vars.PUBLIC_URL != '' }}
+        if: ${{ vars.DEPLOY_ENABLED == 'true' }}
         env:
           PUBLIC_URL: ${{ vars.PUBLIC_URL }}
         run: |
-          curl --fail --show-error --retry 12 --retry-all-errors --retry-delay 10 "$PUBLIC_URL/health"
+          curl --fail --show-error --retry 30 --retry-all-errors --retry-delay 20 "$PUBLIC_URL/health"
           curl --fail --show-error --retry 12 --retry-all-errors --retry-delay 10 "$PUBLIC_URL/quotes"
