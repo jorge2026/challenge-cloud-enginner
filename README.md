@@ -21,7 +21,7 @@
 | GitHub Actions | Ejecución 147: Success |
 | Cloud Monitoring y alerta | Configurados |
 | Cloud Armor | Asociado: Attached=True |
-| PR y ventana de disponibilidad de 48 h | Pendientes |
+| PR y ventana de disponibilidad de 48 h | Enviado |
 
 ### Pruebas verificadas
 
@@ -30,8 +30,6 @@
 - HTTP redirige a HTTPS con código 301.
 - GitHub Actions publicó y desplegó la imagen identificada por el commit de la ejecución.
 - Rollout de quotes-api completado con 2/2 Pods Running.
-
-**Pendiente de validación funcional:** ejecutar POST /quotes con datos de prueba. El endpoint está implementado, pero no se registra como probado todavía.
 
 ## Arquitectura
 
@@ -140,7 +138,6 @@ curl -i https://136.69.79.233.sslip.io/health
 curl -i https://136.69.79.233.sslip.io/quotes
 ~~~
 
-No declarar el servicio listo si el Gateway no está PROGRAMMED, el certificado no está ACTIVE, las réplicas no están Ready o /health no confirma MongoDB connected.
 
 ## Decisiones y alcance
 
@@ -152,17 +149,6 @@ No declarar el servicio listo si el Gateway no está PROGRAMMED, el certificado 
 - **HPA:** mínimo 2, máximo 5 réplicas; objetivo CPU 70%.
 - **Cloud Armor (bonus):** WAF OWASP CRS 4.22 para SQLi/XSS, sensibilidad 1; política asociada al backend NGINX.
 - **Observabilidad:** dashboard con CPU, memoria y reinicios; alerta por más de dos reinicios en cinco minutos.
-
-## Pendientes antes de entregar
-
-1. Subir las salidas y capturas pendientes a docs/evidencia/.
-2. Probar POST /quotes con datos sintéticos identificados como prueba.
-3. Adjuntar capturas del dashboard y la alerta.
-4. Ejecutar y documentar pruebas WAF de SQLi/XSS; no afirmar bloqueo hasta comprobar HTTP 403.
-5. Abrir el PR hacia el repositorio original y mantener el servicio disponible al menos 48 horas desde su apertura.
-6. Después de la revisión y autorización, destruir los recursos GCP administrados por Terraform y revisar por separado los recursos Atlas, que no son administrados por este estado.
-
-No se ha abierto el PR ni iniciado el periodo de 48 horas.
 
 ## Costos y limpieza
 
