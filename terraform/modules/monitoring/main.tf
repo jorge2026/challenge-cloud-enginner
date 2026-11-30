@@ -121,5 +121,6 @@ resource "google_monitoring_alert_policy" "container_restarts" {
     application = "quotes-api"
     environment = "dev"
     managed_by  = "terraform"
+    owner       = "platform"
   }
 }
