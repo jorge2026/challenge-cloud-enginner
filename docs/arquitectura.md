@@ -1,6 +1,6 @@
 # Arquitectura — Cloud Platform
 
-> **Estado:** diseño objetivo versionado; todavía no es un diagrama as-built. Actualizar IP/hostname, estado de certificado y relaciones después del despliegue y las pruebas.
+ > **Estado:** infraestructura principal GCP desplegada; conexión PSC GCP↔Atlas aceptada. El despliegue de aplicación, DNS/URI privada y pruebas desde GKE aún están pendientes.
 
 ~~~mermaid
 flowchart TB
@@ -15,7 +15,7 @@ flowchart TB
           api["quotes-api Deployment<br/>2 réplicas mínimas + HPA"]
           nginx --> api
         end
-        psc["PSC consumer endpoint psc002-endpoint / psc002-ip<br/>Atlas service attachment supplied; verify port mapping + ACCEPTED"]
+        psc["PSC consumer endpoint psc002-endpoint<br/>10.40.0.2 · ACCEPTED"]
       end
       gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP redirect → HTTPS"]
       armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi + XSS"]
@@ -24,7 +24,7 @@ flowchart TB
       sm["Secret Manager secret002<br/>MongoDB URI"]
       mon["Cloud Logging + Cloud Monitoring<br/>Managed Prometheus, dashboard y alerta"]
     end
-    atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>service attachment recibido; port mapping y conexión pendientes de verificar"]
+    atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US / us-central1 · M10<br/>endpoint group psc002-endpoint · AVAILABLE"]
 
     client --> gw
     ip -.-> gw
@@ -44,7 +44,7 @@ flowchart TB
 2. **Redirección:** el listener HTTP/80 usa una HTTPRoute con RequestRedirect hacia HTTPS.
 3. **Proxy:** Nginx recibe el tráfico HTTPS ya terminado en el Gateway y lo reenvía al Service interno quotes-api, conservando Host, X-Forwarded-For y X-Forwarded-Proto.
 4. **API:** Node.js/Express se ejecuta en GKE Autopilot con dos réplicas mínimas, probes, límites de recursos y HPA.
-5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. El clúster existente Cluster01 es Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7. La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en `vpc002` y el service attachment generado por Atlas. El service attachment de Atlas ya fue suministrado. Terraform configura el forwarding rule consumidor; todavía deben verificarse el port mapping en Atlas, el estado PSC ACCEPTED, el DNS privado y la cadena de conexión privada.
+5. **Base de datos:** MongoDB Atlas queda fuera de Kubernetes. El clúster existente Cluster01 es Dedicated M10, GCP CENTRAL_US / us-central1, MongoDB 9.0.7. La conexión privada objetivo usa PSC port mapping: un endpoint consumidor en `vpc002` y el service attachment generado por Atlas. El endpoint consumidor `psc002-endpoint` (`10.40.0.2`) está desplegado en `vpc002`; GCP reporta PSC `ACCEPTED` y Atlas reporta el endpoint group/interface `AVAILABLE`. Falta obtener la URI SRV privada de Atlas, configurar Secret Manager y validar DNS/conectividad desde GKE.
 6. **Secretos:** Secret Manager guarda el URI. El GKE Secret Manager add-on lo monta como archivo mediante SecretProviderClass; no se guarda el valor en Git ni en un Kubernetes Secret.
 7. **Entrega:** GitHub Actions usa OIDC y Workload Identity Federation para publicar la imagen en `registry002` y aplicar Kustomize en GKE.
 8. **Operación:** Cloud Logging recoge logs de GKE; Managed Prometheus y Cloud Monitoring proporcionan métricas, dashboard y alerta.
@@ -58,10 +58,10 @@ flowchart TB
 - Cloud Armor utiliza una política global de backend; las reglas WAF SQLi y XSS se aplican en el backend del Gateway. Revisar logs y falsos positivos después de habilitar tráfico real.
 - No se almacenan claves JSON ni credenciales MongoDB en el repositorio.
 
-## Cambios obligatorios para convertirlo en diagrama final
+## Validaciones pendientes para completar el as-built
 
 - Sustituir “pendiente” por el hostname/IP y estado reales.
-- Confirmar el endpoint service Atlas GCP y su service attachment.
+- Endpoint service Atlas GCP y service attachment verificados; interfaz `AVAILABLE` y GCP PSC `ACCEPTED`.
 - Verificar estado ACTIVE del certificado SSL y PROGRAMMED del Gateway.
 - Confirmar la configuración de DNS privado de Atlas.
 - Actualizar el diagrama solo con recursos desplegados y verificados.
