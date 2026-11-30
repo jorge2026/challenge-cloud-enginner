@@ -167,12 +167,12 @@ Verificar requests de CPU en Deployment y disponibilidad de métricas.
 
 La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
 
-El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC `vpc002` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
+El service attachment GCP de Atlas ya fue suministrado: `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`. El endpoint consumidor PSC en la VPC `vpc002` aún debe crearse mediante Terraform. Confirmar en Atlas que PSC port mapping está habilitado y usar el service attachment/connection string privado generado por Atlas.
 
 Verificar:
 - Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado en la última inspección).
-- Endpoint service Atlas con PSC port mapping creado.
-- PSC consumer forwarding rule aceptada y conectada.
+- Service attachment Atlas suministrado y verificado con PSC port mapping habilitado.
+- PSC consumer forwarding rule creada y con estado `ACCEPTED` (validar con `terraform output atlas_psc_connection_status`).
 - DNS privado resuelve al endpoint privado esperado.
 - La API puede leer quotes y crear una cotización.
 - Los backups y la retención de Atlas están habilitados según el plan contratado.
