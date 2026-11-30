@@ -5,15 +5,17 @@
 ## 1. Resumen del servicio
 
 - **Servicio:** quotes-api
-- **Responsable:** Jorge Rodriguez
+- **Responsable:** responsable del repositorio
 - **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
 - **Rama de despliegue:** feature/kambista-platform
-- **URL pública:** obtener de terraform output -raw gateway_hostname; prefijo https:// después de validar el certificado.
+- **URL pública:** obtener de terraform output -raw gateway_hostname; usar prefijo https:// después de validar el certificado.
 - **Proyecto:** manlab01
 - **Región:** us-central1
-- **Clúster:** kambista-gke-autopilot
+- **VPC:** vpc002
+- **Subnet:** subnet002
+- **Clúster:** gke002
 - **Namespace:** quotes
-- **On-call del reto:** responsable del repositorio.
+- **On-call:** responsable del repositorio.
 
 ## 2. Arquitectura
 
@@ -28,14 +30,16 @@ Ver [arquitectura.md](./arquitectura.md). Es un diseño objetivo hasta que se ac
 | Errores 5xx | Menor a 1% | Logs/telemetría de Gateway y Nginx |
 | Reinicios de contenedor | Investigar más de 2 en 5 minutos | Cloud Monitoring |
 
-Estos objetivos son metas iniciales del reto, no SLOs medidos ni garantizados.
+Estos objetivos son metas iniciales, no SLOs medidos ni garantizados.
 
 ## 4. Accesos y herramientas
 
 ~~~bash
 gcloud config set project manlab01
 
-gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab01
+gcloud container clusters get-credentials gke002 \
+  --region us-central1 \
+  --project manlab01
 ~~~
 
 Verificar contexto antes de operar:
@@ -53,7 +57,7 @@ terraform -chdir=terraform output -raw gateway_public_ip
 terraform -chdir=terraform output -raw gateway_hostname
 ~~~
 
-No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab01 y al clúster del challenge.
+No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab01 y al clúster gke002.
 
 ## 5. Estado del servicio
 
@@ -64,11 +68,11 @@ kubectl get hpa -n quotes
 kubectl get events -n quotes --sort-by=.lastTimestamp
 ~~~
 
-El reto solicita la captura de pods, services e ingress. Esta implementación utiliza Gateway API; por eso también se debe capturar Gateway y HTTPRoute.
+El entregable solicita la captura de Pods, Services e Ingress. Esta implementación utiliza Gateway API; por eso también se debe capturar Gateway y HTTPRoute.
 
 ## 6. Despliegue normal
 
-1. Revisar que el push a feature/kambista-platform active GitHub Actions.
+1. Revisar que el push a la rama configurada active GitHub Actions.
 2. Confirmar que DEPLOY_ENABLED esté en true solo cuando la infraestructura esté lista.
 3. El workflow construye la imagen, publica sha-<commit> y latest, y aplica k8s/base.
 4. Verificar rollout:
@@ -83,7 +87,7 @@ kubectl get pods -n quotes -o wide
 
 ~~~bash
 kubectl describe gateway quotes-gateway -n quotes
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
+gcloud compute ssl-certificates describe cert002 --global --project=manlab01
 ~~~
 
 Esperar a que el Gateway esté PROGRAMMED y el certificado ACTIVE. No publicar la URL HTTPS antes de confirmar ambos estados.
@@ -136,7 +140,7 @@ kubectl describe gateway quotes-gateway -n quotes
 kubectl describe httproute quotes-route -n quotes
 kubectl describe httproute quotes-http-redirect -n quotes
 kubectl get gateway -n quotes -o yaml
-gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab01
+gcloud compute ssl-certificates describe cert002 --global --project=manlab01
 ~~~
 
 Revisar condiciones Accepted/Programmed, IP asignada, estado ACTIVE del certificado, hostname sslip.io y redirección HTTP→HTTPS.
@@ -163,10 +167,10 @@ Verificar requests de CPU en Deployment y disponibilidad de métricas.
 
 La base de datos es el clúster MongoDB Atlas existente `Cluster01` (Dedicated M10, GCP `CENTRAL_US` / `us-central1`, MongoDB 9.0.7) del proyecto Atlas `challenge`. Su estado fue consultado directamente y la conexión de administración funcionó. No hay StatefulSet/PVC MongoDB en este diseño.
 
-El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC independiente de `manlab01` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
+El endpoint service GCP de Atlas y el consumer endpoint PSC en la VPC `vpc002` aún están pendientes. Para nuevas conexiones GCP se debe preferir PSC port mapping habilitado y usar el service attachment/connection string privado generado por Atlas.
 
 Verificar:
-- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado).
+- Clúster Atlas Cluster01 activo en GCP CENTRAL_US / us-central1 (verificado en la última inspección).
 - Endpoint service Atlas con PSC port mapping creado.
 - PSC consumer forwarding rule aceptada y conectada.
 - DNS privado resuelve al endpoint privado esperado.
@@ -177,7 +181,7 @@ No registrar ni imprimir MONGO_URI en logs o terminal.
 
 ## 10. Secretos
 
-El secreto quotes-api-mongo-uri vive en Secret Manager y se monta mediante el add-on GKE CSI. Para rotarlo:
+El secreto `secret002` vive en Secret Manager y se monta mediante el add-on GKE CSI. Para rotarlo:
 
 1. Crear/rotar credenciales MongoDB en Atlas.
 2. Actualizar una nueva versión del secreto usando un archivo seguro.
@@ -187,8 +191,8 @@ El secreto quotes-api-mongo-uri vive en Secret Manager y se monta mediante el ad
 
 ## 11. Observabilidad y alertas
 
-Dashboard propuesto: Kambista quotes-api — GKE.
-Métricas: CPU, memoria y reinicios de contenedores.
+Dashboard propuesto: quotes-api — GKE.  
+Métricas: CPU, memoria y reinicios de contenedores.  
 Alerta: reinicios repetidos de contenedores en namespace quotes.
 
 Completar los links reales y probar el canal de notificación después del despliegue. Los recursos de dashboard y alert policy definidos por Terraform no prueban por sí solos que existan series de métricas.
@@ -205,7 +209,7 @@ Completar los links reales y probar el canal de notificación después del despl
 
 Los costos de GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
 
-No destruir recursos antes de que Kambista confirme la recepción de la entrega y finalice la ventana de revisión de 48 horas. Después, revisar un plan de destrucción y eliminar solo recursos del challenge.
+No destruir recursos antes de completar la ventana de revisión de 48 horas y obtener autorización. Después, revisar un plan de destrucción y eliminar solo recursos administrados por el estado correspondiente.
 
 ## 14. Evidencias de entrega
 
@@ -213,7 +217,7 @@ Seguir [evidencia/README.md](./evidencia/README.md). Registrar la hora de apertu
 
 ## 15. Contactos y escalamiento
 
-- Responsable del reto: responsable del repositorio.
+- Responsable: responsable del repositorio.
 - Soporte GCP: https://cloud.google.com/support
 - Soporte MongoDB Atlas: https://www.mongodb.com/support
 
