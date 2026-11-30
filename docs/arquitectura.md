@@ -9,38 +9,8 @@
 - Clúster: GKE Autopilot regional gke002
 - Namespace: quotes
 
-~~~mermaid
-flowchart TB
-  client["Internet / clientes"]
-  subgraph gcp["Google Cloud · manlab01 · us-central1"]
-    ip["IP global 136.69.79.233<br/>sslip.io · cert002 ACTIVE"]
-    gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP → HTTPS"]
-    armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi / XSS"]
-    subgraph vpc["VPC vpc002 · subnet002"]
-      subgraph gke["GKE Autopilot gke002 · nodos privados"]
-        nginx["NGINX · 2 réplicas<br/>reverse proxy"]
-        api["quotes-api · 2 réplicas<br/>Node.js / Express"]
-        nginx --> api
-      end
-      psc["PSC consumidor<br/>psc002-endpoint · 10.40.0.2"]
-    end
-    sm["Secret Manager<br/>secret002 · montaje CSI"]
-    ar["Artifact Registry<br/>registry002"]
-    mon["Cloud Monitoring<br/>CPU · memoria · reinicios<br/>dashboard y alerta"]
-  end
-  atlas["MongoDB Atlas Cluster01<br/>GCP CENTRAL_US · M10"]
-  gha["GitHub Actions<br/>OIDC + Workload Identity Federation"]
+<img width="2430" height="1440" alt="image" src="https://github.com/user-attachments/assets/87ddd05b-4672-485e-9a6e-f03aad461879" />
 
-  client --> ip --> gw --> nginx
-  armor -. "política aplicada al backend nginx" .-> nginx
-  api --> psc --> atlas
-  sm -. "URI montada como archivo" .-> api
-  gha -->|"build y push"| ar
-  ar -->|"pull de imagen"| api
-  gha -->|"kubectl apply"| gke
-  api -.-> mon
-  nginx -.-> mon
-~~~
 
 ## Flujo de solicitudes
 
@@ -73,5 +43,4 @@ flowchart TB
 - El URI de MongoDB no se guarda en Git ni en manifiestos Kubernetes.
 - Cloud Armor está configurado para rechazar con HTTP 403 las coincidencias de las reglas WAF SQLi/XSS, sensibilidad 1. La respuesta real y los falsos positivos deben comprobarse con pruebas y evidencia antes de afirmar efectividad frente a ataques.
 - No se configuraron rate limiting, protección avanzada de bots ni Adaptive Protection.
-- La VPC preexistente vpc001 no se modifica.
 - MongoDB Atlas es externo a Terraform; su ciclo de vida y backups se gestionan por separado.
