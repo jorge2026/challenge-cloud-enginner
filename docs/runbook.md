@@ -28,7 +28,7 @@ Son objetivos de referencia, no SLO medidos ni compromisos de producción.
 |---|---:|---|
 | Disponibilidad | 99 % mensual | No se ha medido durante un mes |
 | Latencia p95 | Menor a 500 ms | No hay métrica p95 configurada |
-| Errores HTTP 5xx | Menor a 1 % | No hay tasa 5xx configurada |
+| Errores HTTP 5xx | Menor a 1 % | Alerta configurada en Cloud Monitoring |
 | Reinicios de contenedor | Máximo 2 en 5 minutos | Alerta configurada en Cloud Monitoring |
 
 El dashboard monitorea CPU, memoria y reinicios de contenedores. Logs de aplicación y contenedores se envían a Cloud Logging mediante la integración de GKE.
@@ -202,7 +202,6 @@ Los recursos facturables incluyen GKE Autopilot, balanceador e IP global, Cloud 
 - **Estimación total:** pendiente de cotización con la región, uso real y plan de Atlas. No se publica un importe no verificado.
 - **Control:** revisar Billing y alertas de presupuesto; un presupuesto de Google Cloud notifica, pero no detiene automáticamente los recursos.
 
-Después de recibir confirmación de la entrega y completar la ventana solicitada de 48 horas, revisar el plan de destrucción de Terraform. Atlas se gestiona por separado.
 
 ## 12. Escalamiento del incidente
 
@@ -212,7 +211,7 @@ Después de recibir confirmación de la entrega y completar la ventana solicitad
 4. Si persiste, escalar al responsable del proyecto GCP o Atlas según el componente afectado.
 5. Registrar inicio, impacto, acciones y recuperación.
 
-No se dispone en el repositorio de un contacto operativo de Kambista. La comunicación de la entrega se hará por el canal habitual con la persona que envió el reto.
+
 
 ## 13. Registro de incidente / postmortem
 
