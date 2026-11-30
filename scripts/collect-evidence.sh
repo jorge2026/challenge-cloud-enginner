@@ -54,6 +54,31 @@ capture "09-psc.txt" gcloud compute forwarding-rules describe psc002-endpoint --
 capture "10-health.txt" curl --fail --show-error --silent --include --max-time 30 "$PUBLIC_URL/health"
 capture "11-quotes.txt" curl --fail --show-error --silent --include --max-time 30 "$PUBLIC_URL/quotes"
 
+if [[ "${RUN_POST_TEST:-false}" == "true" ]]; then
+  TEST_PAIR="PRUEBA-ENTREGA-$(date -u '+%Y%m%dT%H%M%SZ')"
+  PAYLOAD="$(printf '{"pair":"%s","buy":3.70,"sell":3.75,"source":"prueba-tecnica"}' "$TEST_PAIR")"
+  printf 'Par de prueba: %s\\n' "$TEST_PAIR" > "$OUT_DIR/12-post-test-pair.txt"
+
+  if ! curl --fail --show-error --silent --include --max-time 30 \
+    -X POST "$PUBLIC_URL/quotes" \
+    -H "Content-Type: application/json" \
+    --data "$PAYLOAD" > "$OUT_DIR/12-post-quotes.txt" 2>&1; then
+    printf '\\n[ERROR] Falló POST /quotes.\\n' >> "$OUT_DIR/12-post-quotes.txt"
+    FAILED=1
+  fi
+
+  if ! curl --fail --show-error --silent --include --max-time 30 \
+    --get --data-urlencode "pair=$TEST_PAIR" "$PUBLIC_URL/quotes" \
+    > "$OUT_DIR/13-get-test-quote.txt" 2>&1; then
+    printf '\\n[ERROR] Falló GET /quotes para el registro de prueba.\\n' >> "$OUT_DIR/13-get-test-quote.txt"
+    FAILED=1
+  fi
+
+  echo "POST /quotes ejecutado. El registro sintético queda en Atlas; elimínalo después de guardar la evidencia."
+else
+  echo "POST /quotes omitido. Para probar escritura, ejecuta RUN_POST_TEST=true ./scripts/collect-evidence.sh"
+fi
+
 echo
 echo "Evidencias guardadas en: $OUT_DIR"
 printf 'Archivos generados:\n'

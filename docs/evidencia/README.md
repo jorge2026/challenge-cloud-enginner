@@ -29,6 +29,14 @@ chmod +x scripts/collect-evidence.sh
 
 El script guarda salidas de Kubernetes, Gateway, HPA, Artifact Registry, Monitoring, Cloud Armor, PSC y las pruebas HTTPS en esta carpeta. Revisa cada archivo antes de subirlo. No publiques credenciales, URI de MongoDB, tokens ni kubeconfig.
 
+Para validar también la escritura en MongoDB, y solo si confirmas que Cluster01 es el entorno de prueba, ejecuta:
+
+```bash
+RUN_POST_TEST=true ./scripts/collect-evidence.sh
+```
+
+Esto crea una cotización sintética con `source=prueba-tecnica` y la consulta de nuevo. El registro queda almacenado en Atlas; conserva la evidencia y elimínalo después desde Atlas. No lo ejecutes contra una base con datos reales.
+
 ## Capturas que exige la entrega
 
 - [ ] `01-kubernetes.png`: salida de `kubectl get pods,svc,ingress -A`, mostrando los Pods del reto en estado Running.
@@ -39,6 +47,15 @@ El script guarda salidas de Kubernetes, Gateway, HPA, Artifact Registry, Monitor
 - [ ] `06-alert-policy.png`: política de alerta habilitada y condición.
 - [ ] `07-cloud-armor.png`: política armor002 asociada al backend NGINX.
 - [ ] `08-cloud-armor-tests.png`: pruebas autorizadas SQLi/XSS y respuesta HTTP 403.
+
+Pruebas manuales en este entorno:
+
+```bash
+curl -i 'https://136.69.79.233.sslip.io/quotes?q=%27%20OR%201%3D1--'
+curl -i 'https://136.69.79.233.sslip.io/quotes?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E'
+```
+
+Guardar las respuestas. El resultado esperado de una coincidencia WAF es HTTP 403; si no ocurre, registrar el resultado real y no afirmar que la regla bloqueó la solicitud.
 - [ ] `09-psc-atlas.png`: PSC ACCEPTED en GCP y endpoint AVAILABLE en Atlas.
 
 ## Salidas HTTP
@@ -47,7 +64,7 @@ El script genera:
 - `10-health.txt`: respuesta de `GET /health`.
 - `11-quotes.txt`: respuesta de `GET /quotes`.
 
-La última validación de `GET /quotes` devolvió `count=0` e `items=[]`. El endpoint `POST /quotes` está implementado, pero falta probarlo con un registro sintético. No se debe afirmar que el flujo POST fue validado hasta contar con esa prueba.
+La última validación de `GET /quotes` devolvió `count=0` e `items=[]`. El endpoint `POST /quotes` está implementado, pero falta probarlo con un registro sintético. El modo opcional genera `12-post-quotes.txt`, `13-get-test-quote.txt` y `12-post-test-pair.txt`.
 
 ## Registro de disponibilidad de 48 horas
 
