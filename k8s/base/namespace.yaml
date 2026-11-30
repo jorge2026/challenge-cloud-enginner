@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: quotes
   labels:
-    app.kubernetes.io/part-of: kambista-challenge
+    app.kubernetes.io/part-of: quotes-api
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
