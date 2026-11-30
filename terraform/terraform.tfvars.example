@@ -25,7 +25,7 @@ master_ipv4_cidr = "172.16.0.0/28"
 psc_service_attachment = null
 
 # Cloud Monitoring alert recipient. Verify the channel after the first apply.
-notification_email = "jrn.01@outlook.com"
+notification_email = "REPLACE_WITH_ALERT_EMAIL"
 
 # Cluster deletion protection defaults to true. Do not disable for normal use.
 cluster_deletion_protection = true
