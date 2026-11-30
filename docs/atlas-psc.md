@@ -50,7 +50,8 @@ Resultados registrados:
 - Atlas endpoint: AVAILABLE.
 - API: HTTP 200 y MongoDB connected.
 
-No publicar la URI SRV ni credenciales. Para rotación, actualizar Secret Manager desde un archivo local protegido y validar /health después del cambio.
+<img width="2430" height="1334" alt="image" src="https://github.com/user-attachments/assets/b20f90e9-337d-4521-9c73-3ef854976c2f" />
+
 
 ## Consideraciones
 
