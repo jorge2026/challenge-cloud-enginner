@@ -1,6 +1,6 @@
 # Runbook — quotes-api
 
-> **Estado:** borrador operativo previo al despliegue. Completar URL, IP, links de consola, dashboard, alerta y resultados reales después de provisionar. No usar este documento como evidencia de que el servicio ya está desplegado.
+> **Estado:** borrador operativo previo al despliegue. Completar IP, hostname, links de consola, dashboard, alerta y resultados reales después de provisionar. No usar este documento como evidencia de que el servicio ya está desplegado.
 
 ## 1. Resumen del servicio
 
@@ -8,7 +8,7 @@
 - **Responsable:** Jorge Rodriguez
 - **Repositorio:** https://github.com/jorge2026/challenge-cloud-enginner
 - **Rama de despliegue:** feature/kambista-platform
-- **URL pública:** pendiente de Gateway, certificado y DNS.
+- **URL pública:** obtener de terraform output -raw gateway_hostname; prefijo https:// después de validar el certificado.
 - **Proyecto:** manlab02
 - **Región:** us-central1
 - **Clúster:** kambista-gke-autopilot
@@ -35,9 +35,7 @@ Estos objetivos son metas iniciales del reto, no SLOs medidos ni garantizados.
 ~~~bash
 gcloud config set project manlab02
 
-gcloud container clusters get-credentials kambista-gke-autopilot \
-  --region us-central1 \
-  --project manlab02
+gcloud container clusters get-credentials kambista-gke-autopilot   --region us-central1   --project manlab02
 ~~~
 
 Verificar contexto antes de operar:
@@ -46,6 +44,13 @@ Verificar contexto antes de operar:
 gcloud config get-value project
 kubectl config current-context
 kubectl get namespaces
+~~~
+
+Obtener hostname e IP del Gateway:
+
+~~~bash
+terraform -chdir=terraform output -raw gateway_public_ip
+terraform -chdir=terraform output -raw gateway_hostname
 ~~~
 
 No ejecutar comandos destructivos desde un contexto que no corresponda al proyecto manlab02 y al clúster del challenge.
@@ -74,11 +79,21 @@ kubectl rollout status deployment/nginx -n quotes --timeout=300s
 kubectl get pods -n quotes -o wide
 ~~~
 
-5. Ejecutar smoke tests contra la URL HTTPS real:
+5. Verificar Gateway y certificado:
 
 ~~~bash
-curl --fail --show-error https://<URL_PUBLICA>/health
-curl --fail --show-error https://<URL_PUBLICA>/quotes
+kubectl describe gateway quotes-gateway -n quotes
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
+~~~
+
+Esperar a que el Gateway esté PROGRAMMED y el certificado ACTIVE. No publicar la URL HTTPS antes de confirmar ambos estados.
+
+6. Ejecutar smoke tests:
+
+~~~bash
+PUBLIC_URL="https://$(terraform -chdir=terraform output -raw gateway_hostname)"
+curl --fail --show-error "$PUBLIC_URL/health"
+curl --fail --show-error "$PUBLIC_URL/quotes"
 ~~~
 
 ## 7. Rollback
@@ -114,15 +129,17 @@ kubectl describe service quotes-api -n quotes
 
 Confirmar que el Service selecciona los Pods Ready y que Nginx apunta a quotes-api:3000.
 
-### 8.3. Gateway no recibe tráfico
+### 8.3. Gateway no recibe tráfico o HTTPS no está activo
 
 ~~~bash
 kubectl describe gateway quotes-gateway -n quotes
 kubectl describe httproute quotes-route -n quotes
+kubectl describe httproute quotes-http-redirect -n quotes
 kubectl get gateway -n quotes -o yaml
+gcloud compute ssl-certificates describe kambista-challenge-gateway-cert --global --project=manlab02
 ~~~
 
-Revisar condiciones Accepted/Programmed, IP asignada, estado de certificado, hostname y DNS.
+Revisar condiciones Accepted/Programmed, IP asignada, estado ACTIVE del certificado, hostname sslip.io y redirección HTTP→HTTPS.
 
 ### 8.4. HPA no escala
 
@@ -183,7 +200,7 @@ Completar los links reales y probar el canal de notificación después del despl
 
 ## 13. Costos y apagado
 
-Los costos de GKE Autopilot regional, Gateway/Load Balancer, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
+Los costos de GKE Autopilot regional, Gateway/Load Balancer, IP global, certificado, Cloud NAT, PSC, Artifact Registry, logging y Atlas deben revisarse en Billing.
 
 No destruir recursos antes de que Kambista confirme la recepción de la entrega y finalice la ventana de revisión de 48 horas. Después, revisar un plan de destrucción y eliminar solo recursos del challenge.
 
