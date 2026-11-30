@@ -1,7 +1,7 @@
 # Copy to terraform.tfvars only after the CIDR ranges are approved.
 # Never commit terraform.tfvars.
 
-project_id = "manlab02"
+project_id = "manlab01"
 region     = "us-central1"
 
 network_name    = "kambista-challenge-vpc"
