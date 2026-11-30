@@ -8,3 +8,8 @@ variable "kubernetes_namespace" {
   type        = string
   default     = "quotes"
 }
+
+variable "notification_email" {
+  description = "Email address for Cloud Monitoring alert notifications."
+  type        = string
+}
