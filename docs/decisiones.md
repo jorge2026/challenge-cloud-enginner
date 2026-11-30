@@ -60,13 +60,12 @@ La política usa OWASP CRS 4.22 para SQLi y XSS, sensibilidad 1 y acción deny(4
 
 El estado de Terraform es local para el reto y está excluido de Git. En producción se usaría un backend GCS dedicado con versionado y acceso restringido.
 
-GKE Autopilot, Load Balancer, IP global, Cloud NAT, PSC, Cloud Armor, Artifact Registry, Monitoring y Atlas pueden generar cargos. No se habilitó el presupuesto de Billing porque la moneda y los permisos de la cuenta no están confirmados.
+GKE Autopilot, Load Balancer, IP global, Cloud NAT, PSC, Cloud Armor, Artifact Registry, Monitoring y Atlas pueden generar cargos. Se habilitó el presupuesto de Billing.
 
 ## 12. Fase 2
 
 - Probar POST /quotes con datos sintéticos.
 - Ejecutar pruebas WAF y revisar logs.
-- Probar recepción de la alerta por correo.
 - Ejecutar una prueba de carga y documentar el HPA.
 - Verificar política de backup y realizar una prueba de restauración de Atlas.
 - Evaluar rate limiting y autenticación para operaciones de escritura.
