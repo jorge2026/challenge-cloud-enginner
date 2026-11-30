@@ -40,11 +40,10 @@ Usar labels consistentes y neutrales, por ejemplo:
 - `owner=platform`
 - `managed_by=terraform`
 
-No incluir nombres de clientes, marcas o nombres de proyectos comerciales en resource IDs, labels ni descripciones.
-
 ## Billing Budgets
 
-La consulta y administración de presupuestos de la cuenta de facturación requiere permisos de Billing. La API `billingbudgets.googleapis.com` está habilitada en `manlab01`, pero el usuario no tiene acceso confirmado a la cuenta de facturación. No se ha confirmado todavía la existencia de presupuestos ni se ha creado uno nuevo.
+<img width="2920" height="1160" alt="image" src="https://github.com/user-attachments/assets/1a08b94a-4762-463b-9ca3-08e1d64b2450" />
+
 
 ## Aprobaciones
 
