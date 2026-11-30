@@ -4,12 +4,12 @@ metadata:
   name: quotes-gateway
   namespace: quotes
   labels:
-    app.kubernetes.io/part-of: kambista-challenge
+    app.kubernetes.io/part-of: quotes-api
 spec:
   gatewayClassName: gke-l7-global-external-managed
   addresses:
     - type: NamedAddress
-      value: kambista-challenge-gateway-ip
+      value: ip002
   listeners:
     - name: http
       protocol: HTTP
@@ -23,7 +23,7 @@ spec:
       tls:
         mode: Terminate
         options:
-          networking.gke.io/pre-shared-certs: kambista-challenge-gateway-cert
+          networking.gke.io/pre-shared-certs: cert002
       allowedRoutes:
         namespaces:
           from: Same
@@ -34,7 +34,7 @@ metadata:
   name: quotes-http-redirect
   namespace: quotes
   labels:
-    app.kubernetes.io/part-of: kambista-challenge
+    app.kubernetes.io/part-of: quotes-api
 spec:
   parentRefs:
     - name: quotes-gateway
@@ -56,7 +56,7 @@ metadata:
   name: quotes-route
   namespace: quotes
   labels:
-    app.kubernetes.io/part-of: kambista-challenge
+    app.kubernetes.io/part-of: quotes-api
 spec:
   parentRefs:
     - name: quotes-gateway
