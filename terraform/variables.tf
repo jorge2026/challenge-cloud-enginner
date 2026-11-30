@@ -79,10 +79,18 @@ variable "github_branch" {
 }
 
 variable "psc_service_attachment" {
-  description = "MongoDB Atlas GCP service attachment URI. Leave null until Atlas provides it."
+  description = "MongoDB Atlas GCP service attachment URI in the configured region."
   type        = string
   default     = null
   nullable    = true
+
+  validation {
+    condition = var.psc_service_attachment == null || can(regex(
+      "^projects/[^/]+/regions/${var.region}/serviceAttachments/[^/]+$",
+      trimspace(var.psc_service_attachment)
+    ))
+    error_message = "psc_service_attachment must be a valid service attachment URI in the configured region."
+  }
 }
 
 variable "notification_email" {
