@@ -11,7 +11,7 @@ The root module composes six modules:
 - artifact-registry: regional private Docker repository `registry002` for quotes-api, with writer access scoped to the CI service account.
 - identity-security: Secret Manager secret metadata `secret002` and workload access, GitHub OIDC Workload Identity Federation, and restricted deployer service account `sa-deployer002`.
 - monitoring: Cloud Monitoring dashboard for CPU, memory and container restarts, plus an alert policy for repeated restarts in the quotes namespace.
-- public-edge: global static IPv4 address `ip002` and Google-managed Compute Engine SSL certificate `cert002` for the GKE external Gateway.
+- public-edge: global static IPv4 address `ip002`, Google-managed Compute Engine SSL certificate `cert002`, and global Cloud Armor Standard backend security policy `armor002` for the GKE external Gateway.
 
 ## Repository layout
 
@@ -70,8 +70,9 @@ The workflow validates and builds the app on pushes to the configured branch. Pu
 - Worker nodes use private IP addresses; the Kubernetes control-plane endpoint remains reachable through its public endpoint. Restrict administrative access through IAM and authorized access procedures before deployment.
 - Cloud NAT provides outbound connectivity for private workloads. It is billable and independent of PSC; private Atlas traffic uses the PSC endpoint, not NAT.
 - VPC Flow Logs are enabled with one-minute aggregation, 50% sampling and metadata excluded. Review ingestion volume and costs after deployment.
-- Gateway API is enabled on the cluster. The GatewayClass `gke-l7-global-external-managed` provisions the Google Cloud external Application Load Balancer.
-- Terraform reserves global address `ip002` and creates Google-managed certificate `cert002`. The Gateway manifest references them. HTTP is redirected to HTTPS.
+- Gateway API is enabled on the cluster. The GatewayClass `gke-l7-global-external-managed` provisions the Google Cloud external Application Load Balancer. Cloud Armor policy `armor002` is attached to the `nginx` Service backend through the Kubernetes `GCPBackendPolicy` manifest `backend-security-002`.
+- Terraform reserves global address `ip002`, creates Google-managed certificate `cert002`, and provisions global Cloud Armor policy `armor002`. The Gateway manifest references the address and certificate; `GCPBackendPolicy` attaches Cloud Armor to the Nginx backend. HTTP is redirected to HTTPS.
+- Cloud Armor uses the Standard backend security policy with OWASP CRS 4.22 SQL injection and XSS rules at sensitivity 1, returning HTTP 403 on a match. The default rule allows traffic not matched by the WAF rule. Review Cloud Armor request logs and tune exclusions if legitimate traffic is flagged. No Adaptive Protection, bot management or Enterprise tier features are enabled.
 - Wait for the certificate to become ACTIVE and Gateway to become PROGRAMMED before publishing the URL.
 - MongoDB Atlas itself is not provisioned by Terraform. The selected design requires the Atlas cluster in GCP us-central1 (or a compatible region) and a GCP PSC service attachment. An AWS-only Atlas endpoint cannot supply the GCP service attachment for this design.
 - The reserved PSC endpoint address is created in subnet002. The forwarding rule is conditional: with `psc_service_attachment = null`, Terraform does not create the PSC connection. DNS/private hostname configuration and Atlas connection-string validation remain separate tasks.
