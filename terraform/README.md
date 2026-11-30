@@ -106,7 +106,7 @@ A remote GCS backend is not configured yet. Local state must remain outside vers
 
 ## Cost and safety controls
 
-- Target project defaults to manlab02; verify it before every operation.
+- Target project defaults to manlab01; verify it before every operation.
 - Cloud NAT, GKE Autopilot, external Gateway/Load Balancer, global IP, managed certificate, PSC, Artifact Registry storage, Secret Manager operations, dashboards, alerting and logs can incur charges.
 - The challenge mentions USD 300 in promotional credits for eligible new accounts. The internal FinOps document sets a more conservative USD 30 target for the challenge horizon. Confirm billing access, remaining credits and a cost estimate before provisioning.
 - No pre-existing resources are imported, modified or deleted.
