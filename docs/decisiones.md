@@ -88,7 +88,7 @@ El dashboard presenta CPU, memoria y reinicios de contenedores del namespace quo
 
 ## 9. Costos y créditos
 
-El enunciado menciona USD 300 en créditos gratuitos para cuentas nuevas elegibles. El documento interno de FinOps fija un objetivo de gasto más conservador de USD 30 para el horizonte del ejercicio. No son el mismo concepto: se debe confirmar saldo, elegibilidad, facturación y estimación de recursos antes de crear GKE, NAT, Gateway, PSC y Atlas.
+El enunciado menciona USD 300 en créditos gratuitos para cuentas nuevas elegibles. El objetivo de gasto indicado es S/ 15 por día (referencia de S/ 450 por 30 días). La moneda de la cuenta de facturación aún no está confirmada y el usuario no tiene permisos de consulta sobre Billing; por tanto, no se debe crear un presupuesto con un importe o moneda asumidos. Confirmar moneda, permisos, saldo y estimación completa antes de crear GKE, NAT, Gateway, PSC y Atlas.
 
 ## 10. Seguridad perimetral y bonus
 
