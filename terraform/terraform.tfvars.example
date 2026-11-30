@@ -23,3 +23,9 @@ master_ipv4_cidr = "172.16.0.0/28"
 # Keep null until Atlas creates the GCP endpoint service with PSC port mapping
 # enabled and provides its service attachment URI for CENTRAL_US.
 psc_service_attachment = null
+
+# Cloud Monitoring alert recipient. Verify the channel after the first apply.
+notification_email = "jrn.01@outlook.com"
+
+# Cluster deletion protection defaults to true. Do not disable for normal use.
+cluster_deletion_protection = true
