@@ -2,7 +2,7 @@
 
 ## Límites no negociables
 
-1. No modificar, eliminar, importar ni reutilizar recursos preexistentes en `manlab02`.
+1. No modificar, eliminar, importar ni reutilizar recursos preexistentes en `manlab01`, especialmente la VPC `vpc001`, sus subredes, rutas, Cloud Router/NAT y direcciones IP en uso.
 2. No desplegar recursos facturables sin aprobación expresa.
 3. No ejecutar `terraform apply` sin revisar el plan y su impacto.
 4. No contratar MongoDB Atlas M10+ antes de confirmar costo total y compatibilidad de PSC.
