@@ -2,7 +2,7 @@ resource "google_monitoring_dashboard" "quotes_api" {
   project = var.project_id
 
   dashboard_json = jsonencode({
-    displayName = "Kambista quotes-api — GKE"
+    displayName = "quotes-api — GKE"
     gridLayout = {
       columns = 2
       widgets = [
@@ -82,7 +82,7 @@ resource "google_monitoring_dashboard" "quotes_api" {
 
 resource "google_monitoring_alert_policy" "container_restarts" {
   project      = var.project_id
-  display_name = "Kambista quotes-api — repeated container restarts"
+  display_name = "quotes-api — repeated container restarts"
   combiner     = "OR"
   enabled      = true
 
@@ -118,8 +118,8 @@ resource "google_monitoring_alert_policy" "container_restarts" {
   }
 
   user_labels = {
-    application = "kambista-challenge"
-    environment = "challenge"
+    application = "quotes-api"
+    environment = "dev"
     managed_by  = "terraform"
   }
 }
