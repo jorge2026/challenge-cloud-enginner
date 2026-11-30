@@ -48,13 +48,13 @@ No se conectará ni reutilizará Shared VPC, VPN, Interconnect ni redes de manla
 
 **Decisión:** GKE Gateway API con la clase gke-l7-global-external-managed y Nginx como reverse proxy interno delante de quotes-api.
 
-**Motivo:** el Gateway administrado crea el balanceador externo de Google Cloud y mantiene el proxy Nginx explícito, como pide el reto.
+**TLS:** Terraform reserva una IP global y crea un recurso Google-managed Compute Engine SSL certificate. GKE Gateway lo consume mediante la opción networking.gke.io/pre-shared-certs del listener HTTPS. El hostname se genera con sslip.io usando la IP reservada, conforme a la alternativa de hostname dinámico contemplada por el reto.
 
 **Trade-offs y pendientes:**
-- El manifiesto actual solo configura HTTP/80.
-- HTTPS requiere un certificado y un hostname válido. Para Gateway API, el diseño contempla Certificate Manager y la anotación networking.gke.io/certmap en el Gateway.
-- Google-managed certificates requieren que el hostname esté validado y apunte al balanceador. No se debe afirmar HTTPS hasta que el certificado esté activo y curl valide la cadena.
-- El Gateway externo es un recurso facturable.
+- La emisión del certificado depende de que el hostname resuelva a la IP global del balanceador y de que Google complete la validación.
+- El certificado puede permanecer en PROVISIONING durante la reconciliación; no declarar HTTPS listo hasta verlo ACTIVE y validar curl.
+- HTTP/80 se redirige a HTTPS/443 mediante HTTPRoute.
+- El Gateway externo, la IP global y el certificado asociado pueden generar cargos.
 
 ## 6. Secretos e identidades
 
@@ -70,7 +70,7 @@ GitHub Actions usa Workload Identity Federation y una cuenta de servicio dedicad
 
 **Decisión:** GitHub Actions en feature/kambista-platform.
 
-El workflow valida sintaxis y construye la imagen. La publicación y el despliegue se mantienen protegidos por la variable de repositorio DEPLOY_ENABLED=true hasta que GKE, Artifact Registry, WIF, Secret Manager y la conectividad de Atlas estén listos.
+El workflow valida sintaxis y construye la imagen. La publicación y el despliegue se mantienen protegidos por la variable de repositorio DEPLOY_ENABLED=true hasta que GKE, GKE Gateway, Artifact Registry, WIF, Secret Manager y la conectividad de Atlas estén listos.
 
 Las etiquetas de imagen son sha-<commit> y latest. La rama de confianza debe coincidir con la condición OIDC de Terraform.
 
