@@ -41,7 +41,9 @@ gcloud config set project manlab01
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 ~~~
 
-Completar terraform.tfvars con los CIDR aprobados, datos de proyecto y service attachment GCP de Atlas. El archivo está ignorado por Git. No incluir secretos ni URI MongoDB.
+Completar `terraform.tfvars` con los CIDR aprobados, proyecto, service attachment GCP de Atlas y correo de alertas. El archivo está ignorado por Git. No incluir secretos ni URI MongoDB.
+
+Terraform habilita las APIs requeridas para Compute Engine, GKE, Artifact Registry, IAM/WIF, Secret Manager, Cloud Logging y Cloud Monitoring. Cloud Billing API se habilita solo cuando se activa el presupuesto opcional.
 
 ## Validación y despliegue
 
@@ -59,7 +61,7 @@ Revisar proyecto, región, recursos y acciones. No modificar la VPC preexistente
 terraform -chdir=terraform apply infra.tfplan
 ~~~
 
-Terraform crea la infraestructura GCP. La configuración de Atlas y la carga de la URI en Secret Manager son pasos separados.
+Terraform habilita las APIs necesarias y crea la infraestructura GCP. La configuración de Atlas y la carga de la URI en Secret Manager son pasos separados.
 
 ## Identidad y secretos
 

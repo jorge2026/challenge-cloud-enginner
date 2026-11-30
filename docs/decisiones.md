@@ -62,7 +62,7 @@ El estado de Terraform es local para el reto y está excluido de Git. En producc
 
 GKE Autopilot, Load Balancer, IP global, Cloud NAT, PSC, Cloud Armor, Artifact Registry, Monitoring y Atlas pueden generar cargos. No se habilitó el presupuesto de Billing porque la moneda y los permisos de la cuenta no están confirmados.
 
-## 10. Fase 2
+## 12. Fase 2
 
 - Probar POST /quotes con datos sintéticos.
 - Ejecutar pruebas WAF y revisar logs.

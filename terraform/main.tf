@@ -1,3 +1,30 @@
+locals {
+  required_apis = toset(concat(
+    [
+      "artifactregistry.googleapis.com",
+      "cloudresourcemanager.googleapis.com",
+      "compute.googleapis.com",
+      "container.googleapis.com",
+      "iam.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "secretmanager.googleapis.com",
+      "serviceusage.googleapis.com",
+      "sts.googleapis.com"
+    ],
+    var.enable_project_budget ? ["cloudbilling.googleapis.com"] : []
+  ))
+}
+
+resource "google_project_service" "required" {
+  for_each = local.required_apis
+
+  project            = var.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
 module "networking" {
   source = "./modules/networking"
 
@@ -11,6 +38,8 @@ module "networking" {
   pods_ipv4_cidr         = var.pods_ipv4_cidr
   services_ipv4_cidr     = var.services_ipv4_cidr
   psc_service_attachment = var.psc_service_attachment
+
+  depends_on = [google_project_service.required]
 }
 
 module "gke_autopilot" {
@@ -68,10 +97,14 @@ module "public_edge" {
   source = "./modules/public-edge"
 
   project_id = var.project_id
+
+  depends_on = [google_project_service.required]
 }
 
 data "google_project" "billing" {
   project_id = var.project_id
+
+  depends_on = [google_project_service.required]
 }
 
 resource "google_billing_budget" "project" {
