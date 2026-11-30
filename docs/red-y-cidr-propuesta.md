@@ -20,7 +20,7 @@ Crear una VPC dedicada exclusivamente al challenge. No conectar ni reutilizar re
 | GKE control plane | `172.16.0.0/28` | Provisional |
 | PSC endpoint | IP interna reservada dentro de la subred primaria | Por definir |
 
-Los cuatro rangos propuestos no se solapan entre sí ni con los rangos `10.37.0.0/24`, `10.37.1.0/24`, `10.37.2.0/24` y `10.37.3.0/24` informados para `vpc001`. La ausencia de solapamiento con otras redes conectadas aún no está demostrada: inspeccionar peerings, rutas, Cloud Router/NAT, VPN e Interconnect antes del apply. PSC no establece VPC peering con la red productora de Atlas; se usa un endpoint consumidor en la subred del challenge.
+Los cuatro rangos propuestos no se solapan entre sí ni con los rangos conocidos de `vpc001`. Se confirmó un peering de Private Services Access, sin rutas personalizadas importadas, y no se observaron VPN, Interconnect ni Cloud NAT. Antes del apply, completar la consulta de estado del Cloud Router (`gcloud compute routers get-status craws01 --region=us-east1 --project=manlab01`) y validar que no existan rangos corporativos externos que vayan a conectarse posteriormente. PSC de Atlas es una conexión independiente; no se debe confundir con el peering de Private Services Access existente.
 
 ## Componentes de red previstos
 
