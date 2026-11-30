@@ -55,3 +55,9 @@ module "monitoring" {
 
   depends_on = [module.gke_autopilot]
 }
+
+module "public_edge" {
+  source = "./modules/public-edge"
+
+  project_id = var.project_id
+}
