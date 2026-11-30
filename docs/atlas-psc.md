@@ -9,11 +9,11 @@
 - Provider/region: GCP / `CENTRAL_US` (Iowa, equivalent to GCP `us-central1`)
 - MongoDB version: 9.0.7
 - Paused: no
-- Atlas cluster state at inspection: `IDLE`
+- Atlas cluster state at latest inspection: `IDLE`
 - Atlas GCP service attachment URI supplied:
   `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`
-- Consumer forwarding rule in `manlab01` is not yet confirmed deployed.
-- Confirm in Atlas that this service attachment was created with PSC port mapping enabled before applying Terraform.
+- GCP consumer forwarding rule `psc002-endpoint` is deployed in `manlab01` with reserved IP `10.40.0.2`.
+- Atlas endpoint service ID: `6b0d1e01bddb1091308a82e5`.
 - A remote administrative connection succeeded.
 - The Atlas project currently has an IP access-list entry for the operator's public IP. The application should use PSC, not this public-IP entry.
 
@@ -101,7 +101,7 @@ terraform -chdir=terraform output atlas_psc_connection_status
 terraform -chdir=terraform output atlas_psc_connection_id
 ~~~
 
-Confirm the forwarding rule exists and capture its reserved IP and name. The PSC connection can remain `PENDING` until the consumer endpoint is registered in Atlas.
+Verified: forwarding rule `psc002-endpoint` exists at `10.40.0.2`; GCP reports PSC connection ID `142106629610405890` and status `ACCEPTED`.
 
 ## 5. Register the consumer endpoint in Atlas
 
@@ -110,14 +110,14 @@ Creating the GCP forwarding rule is not the final Atlas handshake. Register the 
 First, inspect the Atlas private endpoint inventory and identify the **endpointServiceId** for the supplied CENTRAL_US service attachment. This is a separate Atlas identifier; do not assume it is the Atlas project ID or the GCP service attachment URI.
 
 ```bash
-atlas privateEndpoints gcp list --projectId 6b0c715847499b6d2a7394f4 --output json
+atlas privateEndpoints gcp list --projectId 6b0c715847499b6d2a7394f4 --output json\n\nVerified matching Atlas endpoint service ID: `6b0d1e01bddb1091308a82e5` (region `CENTRAL_US`, status `AVAILABLE`).
 ```
 
 After identifying the matching `endpointServiceId`, register the GCP endpoint. The endpoint group name below is a stable label for this port-mapped endpoint:
 
 ```bash
-ATLAS_ENDPOINT_SERVICE_ID="<24-character-endpointServiceId>"
-ATLAS_ENDPOINT_GROUP="manlab01-us-central1"
+ATLAS_ENDPOINT_SERVICE_ID="6b0d1e01bddb1091308a82e5"
+ATLAS_ENDPOINT_GROUP="psc002-endpoint"
 PSC_IP="$(terraform -chdir=terraform output -raw atlas_psc_endpoint_ip)"
 
 atlas privateEndpoints gcp interfaces create "$ATLAS_ENDPOINT_GROUP" \
@@ -127,7 +127,7 @@ atlas privateEndpoints gcp interfaces create "$ATLAS_ENDPOINT_GROUP" \
   --projectId 6b0c715847499b6d2a7394f4
 ```
 
-Use Atlas credentials with Project Owner permission for this operation. Confirm the interface is created in Atlas before continuing.
+The interface registration was completed. Atlas reports endpoint group `psc002-endpoint` as `AVAILABLE`, with endpoint `psc002-endpoint` at `10.40.0.2` also `AVAILABLE`.
 
 ## 6. Verify the PSC connection
 
@@ -139,7 +139,7 @@ atlas privateEndpoints gcp interfaces describe "$ATLAS_ENDPOINT_GROUP" \
   --projectId 6b0c715847499b6d2a7394f4
 ```
 
-Required state: GCP PSC connection `ACCEPTED` and Atlas endpoint group/interface `AVAILABLE`. Do not deploy the application or configure its production connection string until both sides are ready.
+**Verified:** GCP PSC connection is `ACCEPTED` (connection ID `142106629610405890`) and Atlas endpoint group/interface are both `AVAILABLE`. The Atlas cluster was re-inspected and is `IDLE`. The remaining work is to obtain the private endpoint-aware SRV URI from Atlas, store it in Secret Manager, and test DNS/TCP/MongoDB access from GKE.
 
 ## 7. Get the private connection string
 
