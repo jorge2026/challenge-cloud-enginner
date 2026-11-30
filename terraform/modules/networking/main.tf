@@ -62,9 +62,10 @@ resource "google_compute_address" "atlas_psc" {
 
   labels = {
     application = "quotes-api"
-    managed_by  = "terraform"
     component   = "psc"
     environment = "dev"
+    managed_by  = "terraform"
+    owner       = "platform"
   }
 }
 
