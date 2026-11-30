@@ -18,7 +18,7 @@ resource "google_compute_managed_ssl_certificate" "gateway" {
   }
 }
 
-# Global Cloud Armor Standard backend security policy for the GKE Gateway.
+# Global Cloud Armor backend security policy for the GKE Gateway.
 # The policy is attached to the nginx Service by a GCPBackendPolicy manifest.
 resource "google_compute_security_policy" "gateway" {
   project     = var.project_id
