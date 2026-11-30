@@ -17,4 +17,4 @@ resources:
 images:
   - name: quotes-api
     newName: us-central1-docker.pkg.dev/manlab01/registry002/quotes-api
-    newTag: REPLACE_WITH_COMMIT_SHA
+    newTag: manual-20261130-uid10001
