@@ -1,20 +1,20 @@
 output "network_name" {
-  description = "Name of the dedicated challenge VPC."
+  description = "Name of the dedicated VPC."
   value       = module.networking.network_name
 }
 
 output "network_self_link" {
-  description = "Self link of the dedicated challenge VPC."
+  description = "Self link of the dedicated VPC."
   value       = module.networking.network_self_link
 }
 
 output "subnetwork_name" {
-  description = "Name of the regional challenge subnet."
+  description = "Name of the regional subnet."
   value       = module.networking.subnetwork_name
 }
 
 output "subnetwork_self_link" {
-  description = "Self link of the regional challenge subnet."
+  description = "Self link of the regional subnet."
   value       = module.networking.subnetwork_self_link
 }
 
@@ -29,7 +29,7 @@ output "gke_cluster_location" {
 }
 
 output "artifact_registry_url" {
-  description = "Docker repository URL for challenge images."
+  description = "Docker repository URL for application images."
   value       = module.artifact_registry.docker_repository_url
 }
 
