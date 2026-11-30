@@ -47,3 +47,13 @@ output "atlas_psc_forwarding_rule_name" {
   description = "PSC consumer forwarding rule name, null until the Atlas service attachment is supplied."
   value       = try(google_compute_forwarding_rule.atlas_psc[0].name, null)
 }
+
+output "atlas_psc_connection_status" {
+  description = "PSC connection status reported by Google Cloud (PENDING, ACCEPTED, REJECTED or CLOSED)."
+  value       = try(google_compute_forwarding_rule.atlas_psc[0].psc_connection_status, null)
+}
+
+output "atlas_psc_connection_id" {
+  description = "Google Cloud PSC connection ID for the Atlas endpoint."
+  value       = try(google_compute_forwarding_rule.atlas_psc[0].psc_connection_id, null)
+}
