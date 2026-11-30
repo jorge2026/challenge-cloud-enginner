@@ -11,6 +11,7 @@ on:
       - "terraform/**"
       - "docs/**"
       - "README.md"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -59,6 +60,9 @@ jobs:
 
       - name: Validate application syntax
         run: node --check app/src/index.js
+
+      - name: Validate evidence script
+        run: bash -n scripts/collect-evidence.sh
 
       - name: Build container image locally
         run: docker build --tag quotes-api:ci ./app
