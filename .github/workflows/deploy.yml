@@ -110,10 +110,6 @@ jobs:
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.AR_REPOSITORY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
             ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.AR_REPOSITORY }}/${{ env.IMAGE_NAME }}:latest
 
-      - name: Verify Cloud Armor policy exists
-        if: ${{ vars.DEPLOY_ENABLED == 'true' }}
-        run: gcloud compute security-policies describe armor002 --project "$PROJECT_ID"
-
       - name: Get GKE credentials
         if: ${{ vars.DEPLOY_ENABLED == 'true' }}
         run: gcloud container clusters get-credentials "$CLUSTER_NAME" --region "$REGION" --project "$PROJECT_ID"
@@ -121,8 +117,9 @@ jobs:
       - name: Apply Kubernetes manifests
         if: ${{ vars.DEPLOY_ENABLED == 'true' }}
         run: |
-          sed -i "s/REPLACE_WITH_COMMIT_SHA/sha-${GITHUB_SHA}/" k8s/base/kustomization.yaml
+          sed -i -E "s#newTag: .*#newTag: sha-${GITHUB_SHA}#" k8s/base/kustomization.yaml
           kubectl apply -k k8s/base
+          kubectl get gcpbackendpolicy backend-security-002 -n quotes
 
       - name: Wait for rollouts
         if: ${{ vars.DEPLOY_ENABLED == 'true' }}
