@@ -66,7 +66,7 @@ The API returns only the permissions granted to the caller on the project.
 - Do not modify the existing `vpc001`, its subnets, routes, Cloud Router/NAT, peering range, or public IP addresses.
 - The new dedicated VPC is `vpc002` in `us-central1`.
 - Review the full Terraform plan and billing impact before applying.
-- Do not run `terraform destroy` against the project. Any cleanup must use a reviewed plan and target only resources owned by this Terraform state.
+- Never run an unreviewed `terraform destroy`. Any cleanup must use a reviewed saved plan and target only resources owned by this Terraform state.
 - The user has project Owner access; do not add redundant project-wide IAM roles.
 
 ## Billing
