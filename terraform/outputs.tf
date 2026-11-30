@@ -58,6 +58,16 @@ output "atlas_psc_forwarding_rule_name" {
   value       = module.networking.atlas_psc_forwarding_rule_name
 }
 
+output "atlas_psc_connection_status" {
+  description = "Google Cloud PSC connection status for MongoDB Atlas. Must be ACCEPTED before application rollout."
+  value       = module.networking.atlas_psc_connection_status
+}
+
+output "atlas_psc_connection_id" {
+  description = "Google Cloud PSC connection ID for MongoDB Atlas."
+  value       = module.networking.atlas_psc_connection_id
+}
+
 output "monitoring_dashboard_id" {
   description = "Cloud Monitoring dashboard ID for quotes-api."
   value       = module.monitoring.dashboard_id
