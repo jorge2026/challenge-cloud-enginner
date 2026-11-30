@@ -11,7 +11,7 @@
 - Paused: no
 - Atlas cluster state at inspection: `IDLE`
 - Atlas GCP service attachment URI supplied:
-  ` projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4 `
+  `projects/p-mqfn0qumkvd4sdrlmpoxea2i/regions/us-central1/serviceAttachments/sa-us-central1-6b0c715847499b6d2a7394f4`
 - Consumer forwarding rule in `manlab01` is not yet confirmed deployed.
 - Confirm in Atlas that this service attachment was created with PSC port mapping enabled before applying Terraform.
 - A remote administrative connection succeeded.
