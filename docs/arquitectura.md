@@ -11,14 +11,15 @@ flowchart TB
       subgraph vpc["VPC vpc002 / subnet002"]
         nat["Cloud Router router002 + Cloud NAT nat002<br/>egress de nodos privados"]
         subgraph gke["GKE Autopilot gke002 — nodos privados"]
-          gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP redirect → HTTPS"]
-          armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi + XSS"]
           nginx["Nginx Deployment<br/>reverse proxy"]
           api["quotes-api Deployment<br/>2 réplicas mínimas + HPA"]
-          gw --> armor --> nginx --> api
+          nginx --> api
         end
         psc["PSC consumer endpoint psc002-ip<br/>Atlas PSC-aware SRV DNS"]
       end
+      gw["GKE Gateway API<br/>External Application Load Balancer<br/>HTTP redirect → HTTPS"]
+      armor["Cloud Armor armor002<br/>OWASP CRS 4.22 · SQLi + XSS"]
+      gw --> armor --> nginx
       ip["IP global ip002 + certificado cert002<br/>hostname dinámico sslip.io"]
       sm["Secret Manager secret002<br/>MongoDB URI"]
       mon["Cloud Logging + Cloud Monitoring<br/>Managed Prometheus, dashboard y alerta"]
