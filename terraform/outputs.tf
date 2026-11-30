@@ -92,3 +92,8 @@ output "monitoring_notification_channel_name" {
   description = "Cloud Monitoring email notification channel resource name."
   value       = module.monitoring.notification_channel_name
 }
+
+output "project_budget_name" {
+  description = "Project-scoped Cloud Billing budget name; null until enable_project_budget is true."
+  value       = var.enable_project_budget ? google_billing_budget.project[0].name : null
+}
