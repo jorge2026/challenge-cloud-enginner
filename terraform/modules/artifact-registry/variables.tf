@@ -11,7 +11,7 @@ variable "region" {
 variable "repository_id" {
   description = "Artifact Registry Docker repository ID."
   type        = string
-  default     = "kambista-challenge"
+  default     = "registry002"
 }
 
 variable "github_actions_service_account_email" {
