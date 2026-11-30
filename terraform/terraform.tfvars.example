@@ -29,3 +29,8 @@ notification_email = "REPLACE_WITH_ALERT_EMAIL"
 
 # Cluster deletion protection defaults to true. Do not disable for normal use.
 cluster_deletion_protection = true
+
+# Optional project-scoped budget. Keep disabled until billing currency is confirmed.
+enable_project_budget = false
+# When enabling: set billing_account_id and billing_currency_code.
+# monthly_budget_amount_units = "450" only when the billing currency is PEN.
