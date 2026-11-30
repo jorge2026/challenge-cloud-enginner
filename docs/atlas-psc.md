@@ -107,13 +107,13 @@ Verified: forwarding rule `psc002-endpoint` exists at `10.40.0.2`; GCP reports P
 
 Creating the GCP forwarding rule is not the final Atlas handshake. Register the consumer endpoint interface with Atlas using the forwarding rule name and reserved private IP.
 
-First, inspect the Atlas private endpoint inventory and identify the **endpointServiceId** for the supplied CENTRAL_US service attachment. This is a separate Atlas identifier; do not assume it is the Atlas project ID or the GCP service attachment URI.
+The matching Atlas endpoint service was found in region `CENTRAL_US`, with status `AVAILABLE` and endpoint service ID `6b0d1e01bddb1091308a82e5`. This is distinct from the Atlas project ID and the GCP service attachment URI.
 
 ```bash
-atlas privateEndpoints gcp list --projectId 6b0c715847499b6d2a7394f4 --output json\n\nVerified matching Atlas endpoint service ID: `6b0d1e01bddb1091308a82e5` (region `CENTRAL_US`, status `AVAILABLE`).
+atlas privateEndpoints gcp list --projectId 6b0c715847499b6d2a7394f4 --output json
 ```
 
-After identifying the matching `endpointServiceId`, register the GCP endpoint. The endpoint group name below is a stable label for this port-mapped endpoint:
+The GCP consumer interface was registered with the following command (shown for reproducibility):
 
 ```bash
 ATLAS_ENDPOINT_SERVICE_ID="6b0d1e01bddb1091308a82e5"
@@ -127,7 +127,7 @@ atlas privateEndpoints gcp interfaces create "$ATLAS_ENDPOINT_GROUP" \
   --projectId 6b0c715847499b6d2a7394f4
 ```
 
-The interface registration was completed. Atlas reports endpoint group `psc002-endpoint` as `AVAILABLE`, with endpoint `psc002-endpoint` at `10.40.0.2` also `AVAILABLE`.
+The interface registration was completed. Atlas reports endpoint group `psc002-endpoint` as `AVAILABLE`, with endpoint `psc002-endpoint` at `10.40.0.2` also `AVAILABLE`. The matching GCP forwarding rule reports `ACCEPTED` with PSC connection ID `142106629610405890`.
 
 ## 6. Verify the PSC connection
 
