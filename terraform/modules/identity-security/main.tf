@@ -11,9 +11,9 @@ resource "google_secret_manager_secret" "mongo_uri" {
   }
 
   labels = {
-    application = "kambista-challenge"
+    application = "quotes-api"
     managed_by  = "terraform"
-    environment = "challenge"
+    environment = "dev"
   }
 }
 
@@ -32,7 +32,7 @@ resource "google_iam_workload_identity_pool" "github_actions" {
   project                   = var.project_id
   workload_identity_pool_id = var.github_pool_id
   display_name              = "GitHub Actions"
-  description               = "OIDC identity pool for the Kambista challenge repository."
+  description               = "OIDC identity pool for repository deployments."
 }
 
 resource "google_iam_workload_identity_pool_provider" "github_actions" {
@@ -60,7 +60,7 @@ resource "google_service_account" "github_deployer" {
   project      = var.project_id
   account_id   = var.github_service_account_id
   display_name = "GitHub Actions deployer"
-  description  = "Federated identity for the Kambista challenge CI/CD workflow."
+  description  = "Federated identity for CI/CD deployments."
 }
 
 resource "google_service_account_iam_member" "github_actions_wif" {
