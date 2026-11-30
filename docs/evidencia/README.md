@@ -10,13 +10,13 @@ Las evidencias deben corresponder al entorno real. No se marcan como completas h
 | `GET /health` | HTTP 200; MongoDB conectado en la última validación |
 | `GET /quotes` | HTTP 200; lista vacía en la última validación |
 | `POST /quotes` | Implementado; falta prueba funcional con dato sintético |
-| Pods y Services GKE | Estado Running verificado previamente; falta adjuntar captura actual |
-| Gateway y certificado | PROGRAMMED / ACTIVE verificados previamente; falta adjuntar captura |
-| GitHub Actions | Ejecución #147: Success; falta adjuntar captura |
-| Artifact Registry | Captura existente, pero corresponde a una imagen anterior; actualizar |
-| Cloud Monitoring | Dashboard y alerta configurados; faltan capturas |
-| Cloud Armor | Política asociada; falta evidencia de pruebas SQLi/XSS con respuesta 403 |
-| Ventana de 48 horas | No iniciada: el PR aún no está abierto |
+| Pods y Services GKE | Captura existente|
+| Gateway y certificado | Captura existente |
+| GitHub Actions | Captura existente |
+| Artifact Registry | Captura existente |
+| Cloud Monitoring | Dashboard y alerta configurados |
+| Cloud Armor | Política asociada |
+| Ventana de 48 horas | Iniciada |
 
 ## Recolectar salidas
 
@@ -38,15 +38,35 @@ RUN_POST_TEST=true ./scripts/collect-evidence.sh
 Esto crea una cotización sintética con `source=prueba-tecnica` y la consulta de nuevo. El registro queda almacenado en Atlas; conserva la evidencia y elimínalo después desde Atlas. No lo ejecutes contra una base con datos reales.
 
 ## Capturas que exige la entrega
-
+- URL pública (o IP) del servicio desplegado funcionando. Mantén el servicio vivo durante al menos 48 horas después de abrir el PR para que podamos probarlo.
+ https://136.69.79.233.sslip.io/
+ <img width="1192" height="662" alt="image" src="https://github.com/user-attachments/assets/0050065f-5249-4bfd-97f4-114e11c5c368" />
+-Captura de Artifact Registry con al menos una imagen de la app.
+<img width="2930" height="1114" alt="image" src="https://github.com/user-attachments/assets/374f641f-b579-4a5b-9819-af415bb639ef" />
+-Salida de curl https://tu-url/health y curl https://tu-url/quotes.
+<img width="1592" height="824" alt="image" src="https://github.com/user-attachments/assets/c5b2c239-0ee2-4b40-8c3f-e5825c8ce394" />
 - [ ] `01-kubernetes.png`: salida de `kubectl get pods,svc,ingress -A`, mostrando los Pods del reto en estado Running.
+<img width="1894" height="1840" alt="image" src="https://github.com/user-attachments/assets/3bd1ee61-119e-4e56-8a0c-014a89c7643e" />
+<img width="1726" height="398" alt="image" src="https://github.com/user-attachments/assets/70df8109-8a62-40aa-bf2f-7b10c21f9591" />
+
 - [ ] `02-gateway-https.png`: Gateway PROGRAMMED y certificado ACTIVE.
+      <img width="1206" height="406" alt="image" src="https://github.com/user-attachments/assets/cb146a04-989a-455d-8d6a-412886491d3b" />
+
 - [ ] `03-github-actions.png`: ejecución #147 en verde.
+      <img width="2048" height="1169" alt="image" src="https://github.com/user-attachments/assets/bcc9c4a1-6ecf-4485-a6aa-ed02d82302ca" />
+
 - [ ] `04-artifact-registry.png`: imagen de quotes-api con el tag SHA desplegado.
+      <img width="1424" height="408" alt="image" src="https://github.com/user-attachments/assets/5f57b29b-6391-4649-8aca-356d30a87d20" />
+
 - [ ] `05-cloud-monitoring.png`: dashboard con CPU, memoria y reinicios.
+<img width="2440" height="1576" alt="image" src="https://github.com/user-attachments/assets/b3ef2663-bcf7-4772-9154-dc783bf3d44a" />
+
 - [ ] `06-alert-policy.png`: política de alerta habilitada y condición.
+<img width="2370" height="1544" alt="image" src="https://github.com/user-attachments/assets/c10b702d-d645-4b2d-88d7-5e5f49887542" />
+
 - [ ] `07-cloud-armor.png`: política armor002 asociada al backend NGINX.
-- [ ] `08-cloud-armor-tests.png`: pruebas autorizadas SQLi/XSS y respuesta HTTP 403.
+      <img width="2432" height="1636" alt="image" src="https://github.com/user-attachments/assets/71e45c71-8629-42b3-87ae-108245877d20" />
+
 
 Pruebas manuales en este entorno:
 
